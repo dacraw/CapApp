@@ -3,20 +3,14 @@ require 'uri'
 require 'json'
 require_relative '../shared/news_api'
 
-quote = @stock.daily_stock_quotes.current
-
-if quote.blank?
-    quote = DailyStockQuote.fetch_daily_data @stock.symbol
-end
-    
-chart = quote.first.construct_stock_daily_graph
+chart = @quote.construct_stock_daily_graph
 
 json.set! @stock.symbol do
     json.symbol @stock.symbol
 
     json.chart chart
 
-    data = quote.first.data["Time Series (Daily)"].values
+    data = @quote.time_series.values
 
     current_price = (data.first["4. close"] ? data.first["4. close"] : data.first["1. open"]).to_f
     previous_price = (data.second["4. close"] ? data.second["4. close"] : data.second["1. open"]).to_f

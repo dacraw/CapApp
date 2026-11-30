@@ -12,9 +12,10 @@ json.stocks do
     stock_share_summary.each do |summary|
         stock = Stock.find_by_symbol(summary.symbol)
         quote = stock.cached_quote
-        graph = quote.construct_stock_daily_graph
-        percentage_change = (graph[-1][:vw].to_f - graph[-2][:vw].to_f) / graph[-2][:vw].to_f * 100
-        price = graph[-1][:vw]
+        graph = quote ? quote.construct_stock_daily_graph : []
+        price = graph.dig(-1, :vw)
+        previous_price = graph.dig(-2, :vw).to_f
+        percentage_change = previous_price.zero? ? 0 : (price.to_f - previous_price) / previous_price * 100
 
         json.set! summary.symbol do
             json.extract! summary, :symbol

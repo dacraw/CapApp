@@ -26,26 +26,25 @@ class DailyStockQuote < ApplicationRecord
     def self.fetch_daily_data(stock_ticker)
         stock = Stock.find_by_symbol(stock_ticker)
         if stock.blank?
-            throw "Stock doesn't exist in database"
+            raise ArgumentError, "Stock #{stock_ticker} doesn't exist in database"
         end
 
-        uri = URI.parse "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=#{stock_ticker}&apikey=#{ENV['ALPHA_VANTAGE_KEY']}"
-        response = Net::HTTP.get_response uri
-        data = JSON.parse response.body
+        data = ExternalApi.get_json "https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&symbol=#{stock_ticker}&apikey=#{ENV['ALPHA_VANTAGE_KEY']}"
+        time_series = data&.dig('Time Series (Daily)')
 
-        puts "Fetch_daily_data, data: #{data}"
-
-        if data.blank?
-            stock = Stock.find_by_symbol(stock_ticker)
-            return [stock.daily_stock_quotes.last]
+        # Alpha Vantage reports bad keys and rate limits as a 200 with a "Note"/"Information"
+        # message instead of data. Fall back to the most recent cached quote (may be nil).
+        if time_series.blank?
+            Rails.logger.warn "[DailyStockQuote] no data for #{stock_ticker}: #{data.inspect.truncate(300)}"
+            return stock.daily_stock_quotes.order(created_at: :desc).first
         end
 
-        date_start = data['Time Series (Daily)'].keys.last
-        date_end = data['Time Series (Daily)'].keys.first
+        date_start = time_series.keys.last
+        date_end = time_series.keys.first
 
         reduced_data = {
             **data,
-            "Time Series (Daily)": data['Time Series (Daily)'].entries[0..29].to_h
+            "Time Series (Daily)": time_series.entries[0..29].to_h
         }
         
         DailyStockQuote.create(
@@ -58,11 +57,17 @@ class DailyStockQuote < ApplicationRecord
         )
     end
 
+    def time_series
+        data&.dig("Time Series (Daily)") || {}
+    end
+
     def construct_stock_daily_graph
         chart = []
         last_price = nil
 
-        most_recent_date = data["Time Series (Daily)"].entries.first[0]
+        return chart if time_series.empty?
+
+        most_recent_date = time_series.keys.first
         end_date = Time.parse(most_recent_date)
         start_date = end_date - 30.days 
 
@@ -70,7 +75,7 @@ class DailyStockQuote < ApplicationRecord
         (start_date.to_i..end_date.to_i).step(1.day).each do |seconds|
             date_time = Time.at(seconds)
 
-            value_at_date = self.data["Time Series (Daily)"].dig(date_time.strftime("%Y-%m-%d"))
+            value_at_date = time_series[date_time.strftime("%Y-%m-%d")]
 
             if value_at_date
                 value = value_at_date["4. close"] ? value_at_date["4. close"] : value_at_date["1. open"]

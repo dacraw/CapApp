@@ -15,7 +15,7 @@ json.stocks do
             json.sum portfolio_stock.sum.round(2)
 
             stock = Stock.find_by_symbol(portfolio_stock.symbol)
-            json.chart stock.cached_quote.construct_stock_daily_graph
+            json.chart stock.cached_quote&.construct_stock_daily_graph || []
         end
     end
 end
@@ -29,7 +29,6 @@ json.history do
     end
     # stockParser = StockParser.new(@portfolio.symbol)
     stock = Stock.find_by_symbol @portfolio.symbol
-    stockChart = stock.cached_quote.construct_stock_daily_graph
     #stockChart = stockParser.getChart
     stockValue = @portfolio.num_shares * @portfolio['stock_price']
     portfolioValue += stockValue

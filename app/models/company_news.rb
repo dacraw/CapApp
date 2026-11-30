@@ -2,15 +2,15 @@ class CompanyNews < ApplicationRecord
     belongs_to :stock
     validates_presence_of :data
 
+    # Returns a new record, or nil if the API call failed.
     def self.fetch_data stock
-        @uri = URI.parse("http://newsapi.org/v2/everything?qInTitle=#{stock.company}&sortBy=popularity&apiKey=#{ENV['NEWS_API_KEY']}&pageSize=5")
-        @response = Net::HTTP.get_response(@uri)
-        @parse = JSON.parse(@response.body)['articles']
+        articles = ExternalApi.get_json("https://newsapi.org/v2/everything?qInTitle=#{CGI.escape(stock.company.to_s)}&sortBy=popularity&apiKey=#{ENV['NEWS_API_KEY']}&pageSize=5")&.dig('articles')
+        return nil if articles.nil?
 
         CompanyNews.create(
             stock: stock,
             # some articles can have a "removed" status, let's exclude them
-            data: @parse.reject {|article| article["url"] == "https://removed.com"}
+            data: articles.reject {|article| article["url"] == "https://removed.com"}
         )
     end
 end
