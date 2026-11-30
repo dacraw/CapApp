@@ -59,9 +59,8 @@ class User < ApplicationRecord
         hash = {}
 
         stocks.each do |stock|
-            cached_quote = stock.cached_quote
-
-            hash[stock.symbol] = cached_quote.data["Time Series (Daily)"]
+            # falls back to purchase prices below when no quote data is available
+            hash[stock.symbol] = stock.cached_quote&.time_series || {}
         end
 
         # Form the JSON object for the frontend
@@ -76,7 +75,7 @@ class User < ApplicationRecord
                 if price
                     value += transaction[:num_shares] * price.to_f
                 else
-                    value += transaction[:num_shares] * transaction[:stock_price]
+                    value += transaction[:num_shares] * transaction[:stock_price].to_f
                 end
             end
 
