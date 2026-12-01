@@ -61,7 +61,7 @@ class Stock < ApplicationRecord
     def cached_company_news
         cached_company_news = company_news.order(created_at: :desc).limit(1).take
 
-        if (cached_company_news.present? && (Time.now.utc - cached_company_news.created_at.utc > 6.hours)) || cached_company_news.blank?
+        if (cached_company_news.present? && (Time.now.utc - cached_company_news.created_at.utc > 1.hour)) || cached_company_news.blank?
             cached_company_news = CompanyNews.fetch_data(self) || cached_company_news
         end
 

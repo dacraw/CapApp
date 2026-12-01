@@ -1,10 +1,7 @@
-require_relative '../shared/news_api'
-
 business_news = TopHeadlineNews.fetch_data.data
 
 json.array! business_news do |business_news_item|
     json.source business_news_item['source']
-    json.content business_news_item['content']
     json.description business_news_item['description']
     json.title business_news_item['title']
     json.url business_news_item['url']

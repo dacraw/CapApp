@@ -9,6 +9,7 @@ class AlpacaClient
   class Error < StandardError; end
 
   BASE_URL = "https://data.alpaca.markets/v2/stocks/bars".freeze
+  NEWS_URL = "https://data.alpaca.markets/v1beta1/news".freeze
   MARKET_TIME_ZONE = "Eastern Time (US & Canada)".freeze
   # The free plan can't query the most recent 15 minutes of SIP data.
   RECENT_DATA_DELAY = 16.minutes
@@ -20,6 +21,30 @@ class AlpacaClient
     @key_id = key_id
     @secret_key = secret_key
     @feed = feed
+  end
+
+  # Latest news for the given symbols (all symbols when nil), in the NewsAPI-style
+  # shape the frontend renders. Returns nil on failure instead of raising, since
+  # this runs during web requests and callers fall back to cached news.
+  # Docs: https://docs.alpaca.markets/reference/news-3
+  def self.news_articles(symbols: nil, limit: 5)
+    params = { symbols: symbols&.join(","), limit: limit }.compact
+    headers = { "APCA-API-KEY-ID" => ENV["ALPACA_API_KEY_ID"].to_s, "APCA-API-SECRET-KEY" => ENV["ALPACA_API_SECRET_KEY"].to_s }
+    body = ExternalApi.get_json("#{NEWS_URL}?#{URI.encode_www_form(params)}", headers: headers)
+    body&.dig("news")&.map { |item| to_article(item) }
+  end
+
+  def self.to_article(item)
+    images = item["images"] || []
+    image = images.find { |i| i["size"] == "large" } || images.first
+    {
+      "source" => { "name" => item["source"] },
+      "title" => item["headline"],
+      "description" => item["summary"],
+      "url" => item["url"],
+      "urlToImage" => image&.dig("url"),
+      "publishedAt" => item["created_at"]
+    }
   end
 
   # Returns { "AAPL" => [{ date: Date, open: Float, close: Float }, ...], ... }

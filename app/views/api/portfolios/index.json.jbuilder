@@ -1,5 +1,4 @@
 require_relative '../shared/stock_parser'
-require_relative '../shared/news_api'
 
 portfolio_graph = current_user.portfolio_value
 

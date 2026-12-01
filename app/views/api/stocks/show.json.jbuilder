@@ -1,7 +1,6 @@
 require 'net/http'
 require 'uri'
 require 'json'
-require_relative '../shared/news_api'
 
 json.set! @stock.symbol do
     json.symbol @stock.symbol
