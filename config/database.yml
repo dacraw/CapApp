@@ -84,6 +84,5 @@ test:
 #
 production:
   <<: *default
-  database: CapApp_production
-  username: CapApp
-  password: <%= ENV['CAPAPP_DATABASE_PASSWORD'] %>
+  # Neon direct connection string, set on Render and as a GitHub Actions secret
+  url: <%= ENV["DATABASE_URL"] %>

@@ -1,0 +1,45 @@
+# Daily price refresh: fetches the last 45 days from Alpaca into the production
+# database. Runs here instead of on Render (scheduled jobs aren't free there),
+# and works whether or not the web service is awake.
+#
+# Required repository secrets: DATABASE_URL, ALPACA_API_KEY_ID, ALPACA_API_SECRET_KEY
+#
+# Note: GitHub disables scheduled workflows after 60 days without repository
+# activity. If that happens, re-enable it from the Actions tab.
+name: Refresh daily prices
+
+on:
+  schedule:
+    # 22:00 UTC on weekdays: after the 4pm ET close in both EST (5pm) and EDT (6pm)
+    - cron: "0 22 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many days back to fetch"
+        required: false
+        default: "45"
+
+concurrency:
+  group: refresh-prices
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      RAILS_ENV: production
+      BUNDLE_WITHOUT: development:test
+      SECRET_KEY_BASE_DUMMY: "1"
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ALPACA_API_KEY_ID: ${{ secrets.ALPACA_API_KEY_ID }}
+      ALPACA_API_SECRET_KEY: ${{ secrets.ALPACA_API_SECRET_KEY }}
+      ALPACA_FEED: sip
+      DAYS: ${{ inputs.days || '45' }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+      - name: Refresh prices
+        run: bin/rails "prices:refresh[${DAYS}]"
