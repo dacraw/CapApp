@@ -3,8 +3,8 @@ class Api::StocksController < ApplicationController
         @stock = Stock.find_by(symbol: params[:symbol].upcase) # to upcase ; db is case sensitive
         return render json: ["Stock #{params[:symbol]} not found"], status: 404 unless @stock
 
-        @quote = @stock.cached_quote
-        if @quote.nil? || @quote.time_series.length < 2
+        @prices = @stock.latest_prices
+        if @prices.nil?
             return render json: ["Price data for #{@stock.symbol} is unavailable right now"], status: 503
         end
 

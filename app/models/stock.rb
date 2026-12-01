@@ -1,19 +1,51 @@
 class Stock < ApplicationRecord
     validates :symbol, uniqueness: true
 
-    has_many :daily_stock_quotes
+    has_many :daily_prices
     has_many :company_abouts
     has_many :company_news
 
-    def cached_quote
-        cached_quote = daily_stock_quotes.current.first
+    CHART_DAYS = 30
 
-        if (cached_quote.present? && (cached_quote.created_at.utc < DailyStockQuote.todays_market_close_time_eastern && DailyStockQuote.market_has_closed?)) || cached_quote.blank?
-            cached_quote = DailyStockQuote.fetch_daily_data(self.symbol) || cached_quote
+    # One point per calendar day for the CHART_DAYS days ending on the latest
+    # trading day, carrying the last close across weekends and holidays.
+    # Returns [{ label: "YYYY-MM-DD", vw: Float }, ...], or [] if there are no prices.
+    def daily_chart(days: CHART_DAYS)
+        Stock.daily_charts([self], days: days).fetch(id, [])
+    end
+
+    # Builds daily_chart for many stocks with one query. Returns { stock_id => chart }.
+    def self.daily_charts(stocks, days: CHART_DAYS)
+        stock_ids = stocks.map(&:id)
+        latest_date = DailyPrice.where(stock_id: stock_ids).maximum(:date)
+        return {} unless latest_date
+
+        start_date = latest_date - days
+        # look back a little further so the first point has a price to carry forward
+        closes = DailyPrice
+            .where(stock_id: stock_ids, date: (start_date - 7)..latest_date)
+            .order(:date)
+            .pluck(:stock_id, :date, :close)
+            .group_by(&:first)
+
+        stock_ids.index_with do |stock_id|
+            closes_by_date = (closes[stock_id] || []).to_h { |_, date, close| [date, close.to_f] }
+            next [] if closes_by_date.empty?
+
+            last_close = closes_by_date.select { |date, _| date < start_date }.max_by(&:first)&.last
+            (start_date..latest_date).map do |date|
+                last_close = closes_by_date.fetch(date, last_close)
+                { label: date.iso8601, vw: last_close }
+            end
         end
+    end
 
-        # nil when the API is unavailable and nothing has ever been cached
-        cached_quote
+    # The two most recent trading-day closes: { price:, previous_price: }, or nil if fewer than two exist.
+    def latest_prices
+        closes = daily_prices.order(date: :desc).limit(2).pluck(:close).map(&:to_f)
+        return nil if closes.length < 2
+
+        { price: closes[0], previous_price: closes[1] }
     end
 
     def cached_company_about
