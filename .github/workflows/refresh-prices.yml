@@ -25,7 +25,9 @@ concurrency:
 
 jobs:
   refresh:
-    runs-on: ubuntu-latest
+    # Pinned: setup-ruby only ships the newest 3.3.x patch for ubuntu-26.04 (ubuntu-latest),
+    # and this app pins Ruby 3.3.0. Unpin after upgrading Ruby.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
       RAILS_ENV: production
