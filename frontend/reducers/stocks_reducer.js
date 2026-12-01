@@ -1,6 +1,6 @@
 import { RECEIVE_STOCK, RECEIVE_STOCKS } from "../actions/stock_actions";
 import { LOGOUT_CURRENT_USER } from "../actions/session_actions";
-import { merge } from "lodash";
+import merge from "lodash/merge";
 
 const _nullState = {};
 

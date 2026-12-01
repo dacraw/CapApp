@@ -5,7 +5,7 @@ import {
  } from '../actions/session_actions';
 import {RECEIVE_STOCK_ERRORS, RECEIVE_STOCK} from '../actions/stock_actions'
 import {RECEIVE_PORTFOLIO_ERRORS, RECEIVE_PORTFOLIO, CLEAR_MESSAGES} from '../actions/portfolio_actions'
-import {merge} from 'lodash'
+import merge from "lodash/merge";
 
 const _nullState = {
     errors: [],

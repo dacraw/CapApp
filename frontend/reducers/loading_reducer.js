@@ -16,7 +16,7 @@ import {
   START_CREATING_PORTFOLIO,
   RECEIVE_PORTFOLIO,
 } from "../actions/portfolio_actions";
-import { merge } from "lodash";
+import merge from "lodash/merge";
 
 export default (state = {}, action) => {
   Object.freeze(state);
