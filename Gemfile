@@ -30,7 +30,8 @@ gem 'json', '~> 2.10'
 # Use ActiveModel has_secure_password
 gem 'bcrypt', '~> 3.1.7'
 
-gem 'figaro'
+# Loads a gitignored .env into ENV in development/test (Render and GitHub Actions set real env vars)
+gem 'dotenv-rails', groups: [:development, :test]
 
 gem 'jquery-rails'
 # Use ActiveStorage variant

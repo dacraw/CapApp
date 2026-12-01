@@ -1,16 +1,18 @@
 require "net/http"
 
-# Fetches and parses JSON from third-party APIs (Alpha Vantage, NewsAPI, Polygon).
+# Fetches and parses JSON from third-party APIs (Alpaca news, Polygon).
 # Returns nil instead of raising on network failures, non-2xx responses, or bad JSON,
 # so callers can fall back to cached data rather than 500ing.
 module ExternalApi
   TIMEOUT_SECONDS = 10
 
-  def self.get_json(url)
+  def self.get_json(url, headers: {})
     uri = URI.parse(url)
     response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
                                open_timeout: TIMEOUT_SECONDS, read_timeout: TIMEOUT_SECONDS) do |http|
-      http.request(Net::HTTP::Get.new(uri))
+      request = Net::HTTP::Get.new(uri)
+      headers.each { |name, value| request[name] = value }
+      http.request(request)
     end
 
     unless response.is_a?(Net::HTTPSuccess)

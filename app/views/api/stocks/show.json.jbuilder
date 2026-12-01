@@ -1,19 +1,14 @@
 require 'net/http'
 require 'uri'
 require 'json'
-require_relative '../shared/news_api'
-
-chart = @quote.construct_stock_daily_graph
 
 json.set! @stock.symbol do
     json.symbol @stock.symbol
 
-    json.chart chart
+    json.chart @stock.daily_chart
 
-    data = @quote.time_series.values
-
-    current_price = (data.first["4. close"] ? data.first["4. close"] : data.first["1. open"]).to_f
-    previous_price = (data.second["4. close"] ? data.second["4. close"] : data.second["1. open"]).to_f
+    current_price = @prices[:price]
+    previous_price = @prices[:previous_price]
 
     json.price current_price
     # set the dollar and percentage change for the day based on current price

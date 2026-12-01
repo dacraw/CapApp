@@ -15,7 +15,7 @@ json.stocks do
             json.sum portfolio_stock.sum.round(2)
 
             stock = Stock.find_by_symbol(portfolio_stock.symbol)
-            json.chart stock.cached_quote&.construct_stock_daily_graph || []
+            json.chart stock.daily_chart
         end
     end
 end

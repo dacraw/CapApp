@@ -55,28 +55,35 @@ class User < ApplicationRecord
 
         stocks = Stock.where('stocks.symbol IN (?)', symbols_in_portfolio)
 
-        # Store the values from the API call into a hash to use for calculating porfolio value on each of the last 30 days
-        hash = {}
-
-        stocks.each do |stock|
-            # falls back to purchase prices below when no quote data is available
-            hash[stock.symbol] = stock.cached_quote&.time_series || {}
-        end
+        # Daily closes for each owned stock over the window (plus a week before it,
+        # so weekends/holidays at the start can carry the previous close forward)
+        window_start = 30.days.ago.to_date
+        closes = DailyPrice
+            .joins(:stock)
+            .where(stock_id: stocks.select(:id), date: (window_start - 7)..)
+            .order(:date)
+            .pluck("stocks.symbol", :date, :close)
+            .group_by(&:first)
+            .transform_values { |rows| rows.to_h { |_, date, close| [date, close.to_f] } }
 
         # Form the JSON object for the frontend
         arr = []
+        last_close = {}
         (30.days.ago.to_i..Time.now.to_i).step(1.day).each do |seconds|
-            date_time = Time.at(seconds) 
-            
+            date_time = Time.at(seconds)
+            date = date_time.to_date
+
+            closes.each do |symbol, closes_by_date|
+                last_close[symbol] = closes_by_date[date] if closes_by_date.key?(date)
+                last_close[symbol] ||= closes_by_date.select { |d, _| d < date }.max_by(&:first)&.last
+            end
+
             previous_transactions = portfolios.filter {|transaction| transaction[:created_at] <= date_time.utc}
             value = 0
             previous_transactions.each do |transaction|
-                price = hash.dig(transaction[:symbol], date_time.strftime("%Y-%m-%d"), "1. close")
-                if price
-                    value += transaction[:num_shares] * price.to_f
-                else
-                    value += transaction[:num_shares] * transaction[:stock_price].to_f
-                end
+                # fall back to the purchase price when there's no market price yet
+                price = last_close[transaction[:symbol]] || transaction[:stock_price].to_f
+                value += transaction[:num_shares] * price
             end
 
             percentage_change = 0.00

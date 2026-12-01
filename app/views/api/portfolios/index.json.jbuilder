@@ -1,5 +1,4 @@
 require_relative '../shared/stock_parser'
-require_relative '../shared/news_api'
 
 portfolio_graph = current_user.portfolio_value
 
@@ -9,13 +8,16 @@ json.portfolioGraph portfolio_graph
 json.stocks do
     stock_share_summary = @portfolio.group(:symbol).select('symbol, SUM(num_shares)').having('SUM(num_shares) > ?', 0)
 
+    stocks = Stock.where(symbol: stock_share_summary.map(&:symbol)).index_by(&:symbol)
+    charts = Stock.daily_charts(stocks.values)
+
     stock_share_summary.each do |summary|
-        stock = Stock.find_by_symbol(summary.symbol)
-        quote = stock.cached_quote
-        graph = quote ? quote.construct_stock_daily_graph : []
-        price = graph.dig(-1, :vw)
-        previous_price = graph.dig(-2, :vw).to_f
-        percentage_change = previous_price.zero? ? 0 : (price.to_f - previous_price) / previous_price * 100
+        stock = stocks[summary.symbol]
+        graph = charts.fetch(stock.id, [])
+        prices = stock.latest_prices
+        price = prices&.dig(:price)
+        previous_price = prices&.dig(:previous_price).to_f
+        percentage_change = previous_price.zero? ? 0 : (price - previous_price) / previous_price * 100
 
         json.set! summary.symbol do
             json.extract! summary, :symbol

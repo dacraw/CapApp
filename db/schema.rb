@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2024_12_31_042537) do
+ActiveRecord::Schema[8.0].define(version: 2026_11_30_000002) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -30,14 +30,15 @@ ActiveRecord::Schema[8.0].define(version: 2024_12_31_042537) do
     t.index ["stock_id"], name: "index_company_news_on_stock_id"
   end
 
-  create_table "daily_stock_quotes", force: :cascade do |t|
-    t.bigint "stock_id"
-    t.json "data"
-    t.datetime "date_start", precision: nil
-    t.datetime "date_end", precision: nil
+  create_table "daily_prices", force: :cascade do |t|
+    t.bigint "stock_id", null: false
+    t.date "date", null: false
+    t.decimal "open", precision: 12, scale: 4, null: false
+    t.decimal "close", precision: 12, scale: 4, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.index ["stock_id"], name: "index_daily_stock_quotes_on_stock_id"
+    t.index ["stock_id", "date"], name: "index_daily_prices_on_stock_id_and_date", unique: true
+    t.index ["stock_id"], name: "index_daily_prices_on_stock_id"
   end
 
   create_table "portfolios", force: :cascade do |t|
@@ -95,4 +96,6 @@ ActiveRecord::Schema[8.0].define(version: 2024_12_31_042537) do
     t.datetime "updated_at", precision: nil, null: false
     t.index ["user_id", "title"], name: "index_watchlists_on_user_id_and_title", unique: true
   end
+
+  add_foreign_key "daily_prices", "stocks"
 end
