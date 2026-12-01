@@ -14,4 +14,7 @@ Rails.application.routes.draw do
   end
 
   root to: 'static_pages#root'
+
+  # Health check for Render: 200 if the app boots, 500 otherwise
+  get "up" => "rails/health#show", as: :rails_health_check
 end

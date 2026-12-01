@@ -1,0 +1,27 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+# Ruby comes from .ruby-version and Node from .nvmrc.
+services:
+  - type: web
+    name: capapp
+    runtime: ruby
+    plan: free
+    buildCommand: ./bin/render-build.sh
+    startCommand: bundle exec puma -C config/puma.rb
+    healthCheckPath: /up
+    envVars:
+      - key: RAILS_ENV
+        value: production
+      - key: SECRET_KEY_BASE
+        generateValue: true
+      # Neon *direct* connection string (hostname without "-pooler"); migrations
+      # need session-level advisory locks, which the pooler doesn't support.
+      - key: DATABASE_URL
+        sync: false
+      - key: ALPACA_API_KEY_ID
+        sync: false
+      - key: ALPACA_API_SECRET_KEY
+        sync: false
+      - key: ALPACA_FEED
+        value: sip
+      - key: POLYGON_KEY
+        sync: false
