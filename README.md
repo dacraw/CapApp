@@ -86,7 +86,7 @@ GitHub Actions (weekdays 22:00 UTC)        Browser
 
 ### Polygon.io: company "about" info (optional)
 - **Used by:** the stock page's about section ([app/models/company_about.rb](app/models/company_about.rb)), which calls `api.polygon.io/v3/reference/tickers/SYMBOL`.
-- **Currently no key is set** (as of December 2026). The about section just shows nothing; nothing else depends on it.
+- **The key is set on Render** (as of December 2026). Without a key, the about section just shows nothing; nothing else depends on it.
 - **To turn it on:** get a free key at https://polygon.io (Polygon has also rebranded as Massive). Set it as `POLYGON_KEY` in Render and in your local `.env`.
 - **Caching:** only successful responses are cached.
 

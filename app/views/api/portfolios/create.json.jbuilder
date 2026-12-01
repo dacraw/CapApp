@@ -1,8 +1,4 @@
-require_relative '../shared/stock_parser'
-
 json.cashAvailable number_to_currency(current_user.cash_available)
-
-        # json.chart
 
 json.stocks do
     stock_share_summary = current_user.portfolios.group(:symbol).select('symbol, SUM(num_shares)')
@@ -19,19 +15,11 @@ json.stocks do
         end
     end
 end
-portfolioValue = 0
+
 json.history do
-  
     json.set! @portfolio.created_at do
-        
         json.extract! @portfolio, :id, :user_id, :symbol, :num_shares, :created_at
         json.stock_price @portfolio[:stock_price]
     end
-    # stockParser = StockParser.new(@portfolio.symbol)
-    stock = Stock.find_by_symbol @portfolio.symbol
-    #stockChart = stockParser.getChart
-    stockValue = @portfolio.num_shares * @portfolio['stock_price']
-    portfolioValue += stockValue
-
 end
-json.portfolioValue portfolioValue.round(2)
+json.portfolioValue (@portfolio.num_shares * @portfolio[:stock_price]).round(2)

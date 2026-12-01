@@ -1,17 +1,10 @@
 class Portfolio < ApplicationRecord
     validates :user_id, presence: true
-    validates :stock_price, :formType, presence: true, allow_nil: true
     validates :num_shares, presence: true
 
-    attr_reader :stock_price, :formType
-    
-    # def stock_price=(stock_price)
-    #     @stock_price = nil
-    # end
-
-    def formType=(formType)
-        @formType = nil
-    end
+    # The buy/sell form sends formType along with the portfolio params. The
+    # controller reads it from params; the model only needs to accept it.
+    attr_accessor :formType
 
     belongs_to :user
 
