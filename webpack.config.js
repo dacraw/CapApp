@@ -1,6 +1,8 @@
 const path = require("path");
 
-module.exports = {
+// `--mode=production` (npm run build) minifies and skips source maps;
+// `--mode=development` (npm run webpack) keeps source maps for debugging.
+module.exports = (env, argv) => ({
   context: __dirname,
   entry: "./frontend/cap_app.jsx",
   output: {
@@ -24,8 +26,8 @@ module.exports = {
       },
     ],
   },
-  devtool: "source-map",
-};
+  devtool: argv.mode === "production" ? false : "source-map",
+});
 
 // from  https://dev.to/riyanegi/setting-up-webpack-5-with-react-and-babel-from-scratch-2021-271l
 // const path = require("path");

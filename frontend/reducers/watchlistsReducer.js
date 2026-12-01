@@ -7,7 +7,7 @@ import {
   RECEIVE_WATCHED_STOCK,
   REMOVE_WATCHED_STOCK,
 } from "../actions/watchedStockActions";
-import _ from "lodash";
+import merge from "lodash/merge";
 
 const _null = {};
 
@@ -16,13 +16,13 @@ export default (state = _null, action) => {
   let nextState;
   switch (action.type) {
     case RECEIVE_ALL_WATCHLISTS:
-      return _.merge({}, state, action.watchlists);
+      return merge({}, state, action.watchlists);
     case RECEIVE_SINGLE_WATCHLIST:
-      return _.merge({}, state, action.watchlist);
+      return merge({}, state, action.watchlist);
     case RECEIVE_WATCHED_STOCK:
-      return _.merge({}, state, action.stock);
+      return merge({}, state, action.stock);
     case REMOVE_WATCHED_STOCK:
-      nextState = _.merge({}, state);
+      nextState = merge({}, state);
       const watchlistID = Object.keys(action.watchedStock)[0];
       const watchedStockID = Object.keys(
         action.watchedStock[watchlistID].watchedStocks
@@ -30,7 +30,7 @@ export default (state = _null, action) => {
       delete nextState[watchlistID].watchedStocks[watchedStockID];
       return nextState;
     case REMOVE_SINGLE_WATCHLIST:
-      nextState = _.merge({}, state);
+      nextState = merge({}, state);
       delete nextState[action.watchlistID];
       return nextState;
     default:

@@ -14,8 +14,8 @@ gem "propshaft"
 # gem "sprockets-rails"
 # Use SCSS for stylesheets
 gem 'sass-rails', '~> 6.0'
-# Use Uglifier as compressor for JavaScript assets
-gem 'uglifier', '>= 1.3.0'
+# Minifies Sprockets JS (jQuery, UJS) in production; handles modern JS unlike uglifier
+gem 'terser'
 # See https://github.com/rails/execjs#readme for more supported runtimes
 # gem 'mini_racer', platforms: :ruby
 

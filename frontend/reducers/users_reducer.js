@@ -3,7 +3,7 @@ import {
     LOGOUT_CURRENT_USER,
 } from '../actions/session_actions';
 import { RECEIVE_PORTFOLIO, RECEIVE_PORTFOLIOS } from '../actions/portfolio_actions';
-import {merge} from 'lodash'
+import merge from "lodash/merge";
 
 const _nullState = {
 

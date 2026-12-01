@@ -1,4 +1,4 @@
-import {merge} from 'lodash'
+import merge from "lodash/merge";
 import {RECEIVE_NEWS} from '../actions/newsActions'
 import {LOGOUT_CURRENT_USER} from '../actions/session_actions'
 
