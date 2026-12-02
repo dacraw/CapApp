@@ -10,8 +10,6 @@ gem 'pg', '~> 1.5'
 # Use Puma as the app server
 gem 'puma', '>= 6.0'
 
-gem "propshaft"
-# gem "sprockets-rails"
 # Use SCSS for stylesheets
 gem 'sass-rails', '~> 6.0'
 # Minifies Sprockets JS (jQuery, UJS) in production; handles modern JS unlike uglifier

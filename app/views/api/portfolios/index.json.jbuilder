@@ -1,4 +1,3 @@
-require_relative '../shared/stock_parser'
 
 portfolio_graph = current_user.portfolio_value
 
