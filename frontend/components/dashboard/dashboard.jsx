@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import NewsComponent from "../other/NewsComponent";
-import GraphComponent from "../other/graph_component";
+import GraphComponent, { dayChange } from "../other/graph_component";
 import { useDispatch, useSelector } from "react-redux";
 import DashNavBar from "../nav/dash_nav_bar";
 import { fetchPortfolios } from "../../actions/portfolio_actions";
@@ -37,16 +37,7 @@ const Dashboard = () => {
           <div className="functional-component-container-top">
             <GraphComponent
               stock={{
-                percentageChange: (
-                  ((portfolioGraph[portfolioGraph.length - 1].vw -
-                    portfolioGraph[portfolioGraph.length - 2].vw) /
-                    portfolioGraph[portfolioGraph.length - 2].vw) *
-                  100
-                ).toFixed(2),
-                dollarChange: (
-                  portfolioGraph[portfolioGraph.length - 1].vw -
-                  portfolioGraph[portfolioGraph.length - 2].vw
-                ).toFixed(2),
+                ...dayChange(portfolioGraph, portfolioGraph.length - 1),
                 price: portfolioGraph[portfolioGraph.length - 1].vw,
                 chart: portfolioGraph,
               }}

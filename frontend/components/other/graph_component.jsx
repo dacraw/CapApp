@@ -11,37 +11,59 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
+// Change from the previous point to the point at `index`, as strings with two
+// decimals. The percentage is 0 when the previous value is 0 (e.g. the first day
+// a portfolio holds anything), instead of Infinity or NaN.
+export const dayChange = (chart, index) => {
+  const current = chart[index] ? Number(chart[index].vw) || 0 : 0;
+  const previous = index > 0 && chart[index - 1] ? Number(chart[index - 1].vw) || 0 : current;
+  const dollars = current - previous;
+  const percentage = previous === 0 ? 0 : (dollars / previous) * 100;
+  return { dollarChange: dollars.toFixed(2), percentageChange: percentage.toFixed(2) };
+};
+
+const formatDate = (label) =>
+  new Date(`${label}T00:00:00`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+
 const GraphComponent = (props) => {
   const [price, setPrice] = useState(props.stock.price);
   const [dollarChange, setDollarChange] = useState(props.stock.dollarChange);
   const [percentageChange, setPercentageChange] = useState(
     props.stock.percentageChange
   );
+  const [timeframe, setTimeframe] = useState("Today");
 
   useEffect(() => {
     setPrice(props.stock.price);
     setDollarChange(props.stock.dollarChange);
     setPercentageChange(props.stock.percentageChange);
+    setTimeframe("Today");
   }, [
     props.stock.price,
     props.stock.dollarChange,
     props.stock.percentageChange,
   ]);
 
+  // Hovering a point shows that day's value and its change from the day before
   const handleEnter = (e) => {
-    if (!e.activePayload) return null;
-    const percentageChange = e.activePayload[0].payload.percentageChange;
-    setPrice(parseFloat(e.activePayload[0].value));
-    setDollarChange(
-      (e.activePayload[0].value - props.stock.chart[0].vw).toFixed(2)
-    );
-    setPercentageChange(percentageChange);
+    const index = e.activeTooltipIndex;
+    const chart = props.stock.chart;
+    if (index == null || !chart[index]) return null;
+    const change = dayChange(chart, index);
+    setPrice(parseFloat(chart[index].vw));
+    setDollarChange(change.dollarChange);
+    setPercentageChange(change.percentageChange);
+    setTimeframe(formatDate(chart[index].label));
   };
 
   const handleLeave = (value) => {
     setPrice(value);
     setDollarChange(props.stock.dollarChange);
     setPercentageChange(props.stock.percentageChange);
+    setTimeframe("Today");
   };
 
   const formatMoney = (number, decPlaces, decSep, thouSep) => {
@@ -97,9 +119,9 @@ const GraphComponent = (props) => {
           ${formatMoney(dollarChange, 2, ".", ",")}
         </span>
         <span className="percentage">
-          ({percentageChange === "NaN" ? 0.0 : percentageChange}%)
+          ({isFinite(percentageChange) ? percentageChange : "0.00"}%)
         </span>
-        <span className="timeframe">Today</span>
+        <span className="timeframe">{timeframe}</span>
       </h2>
 
       <ResponsiveContainer width="100%" height={200}>
