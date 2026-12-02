@@ -48,55 +48,72 @@ class User < ApplicationRecord
         self.session_token
     end
 
-    def portfolio_value
-        # Iterate through the stocks owned by the current user in their portfolio
-        portfolios = self.portfolios
-        symbols_in_portfolio = portfolios.group(:symbol).having('SUM(num_shares) > ?', 0).distinct.pluck(:symbol)
+    PORTFOLIO_CHART_DAYS = 30
+    # Trades and daily closes are both bucketed by US market date
+    MARKET_TIME_ZONE = "America/New_York"
 
-        stocks = Stock.where('stocks.symbol IN (?)', symbols_in_portfolio)
+    # Value of the stocks held at the end of each trading day, for the last `days` days.
+    # Each day uses the shares held after that day's trades, times that day's close.
+    # Like other trading sites, weekends and holidays aren't plotted; a trade made on
+    # one counts from the next point. If there have been trades since the latest
+    # close (today, before the nightly price job, or on a weekend), a final point for
+    # today shows them, valued at the latest close.
+    # Computed on request from trades and daily_prices, so nothing needs to run per
+    # user: a user who hasn't logged in for weeks still gets a full history.
+    # Returns [{ label: "YYYY-MM-DD", vw: Float }, ...]; the graph computes day-over-day changes
+    def portfolio_value(days: PORTFOLIO_CHART_DAYS, today: Time.current.in_time_zone(MARKET_TIME_ZONE).to_date)
+        start_date = today - days
+        trades = portfolios.order(:created_at).to_a
+        trades_by_date = trades.group_by { |trade| trade.created_at.in_time_zone(MARKET_TIME_ZONE).to_date }
 
-        # Daily closes for each owned stock over the window (plus a week before it,
-        # so weekends/holidays at the start can carry the previous close forward)
-        window_start = 30.days.ago.to_date
+        # Closes for every stock ever traded, not just the ones still held, plus a week
+        # before the window so the first day has a close to carry forward
         closes = DailyPrice
             .joins(:stock)
-            .where(stock_id: stocks.select(:id), date: (window_start - 7)..)
-            .order(:date)
+            .where(stocks: { symbol: trades.map(&:symbol).uniq }, date: (start_date - 7)..today)
             .pluck("stocks.symbol", :date, :close)
             .group_by(&:first)
             .transform_values { |rows| rows.to_h { |_, date, close| [date, close.to_f] } }
 
-        # Form the JSON object for the frontend
-        arr = []
-        last_close = {}
-        (30.days.ago.to_i..Time.now.to_i).step(1.day).each do |seconds|
-            date_time = Time.at(seconds)
-            date = date_time.to_date
+        shares = Hash.new(0.0)
+        last_price = {}
 
-            closes.each do |symbol, closes_by_date|
-                last_close[symbol] = closes_by_date[date] if closes_by_date.key?(date)
-                last_close[symbol] ||= closes_by_date.select { |d, _| d < date }.max_by(&:first)&.last
+        # Holdings and prices as of the day before the window
+        trades_by_date.each do |date, day_trades|
+            next if date >= start_date
+
+            day_trades.each do |trade|
+                shares[trade.symbol] += trade.num_shares
+                last_price[trade.symbol] = trade.stock_price.to_f if trade.stock_price
             end
-
-            previous_transactions = portfolios.filter {|transaction| transaction[:created_at] <= date_time.utc}
-            value = 0
-            previous_transactions.each do |transaction|
-                # fall back to the purchase price when there's no market price yet
-                price = last_close[transaction[:symbol]] || transaction[:stock_price].to_f
-                value += transaction[:num_shares] * price
-            end
-
-            percentage_change = 0.00
-
-            if arr.length > 0
-                previous_value = arr[-1][:vw]
-
-                percentage_change = (value - previous_value) / previous_value * 100 if previous_value != 0
-            end
-            arr << { label: date_time.strftime("%Y-%m-%d"), vw: value, percentageChange: percentage_change.round(2) }
+        end
+        closes.each do |symbol, closes_by_date|
+            earlier = closes_by_date.select { |date, _| date < start_date }
+            last_price[symbol] = earlier.max_by(&:first).last if earlier.any?
         end
 
-        arr
+        values = (start_date..today).to_h do |date|
+            (trades_by_date[date] || []).each do |trade|
+                shares[trade.symbol] += trade.num_shares
+                # until a market close exists, value new holdings at the trade price
+                last_price[trade.symbol] ||= trade.stock_price.to_f if trade.stock_price
+            end
+            closes.each do |symbol, closes_by_date|
+                last_price[symbol] = closes_by_date[date] if closes_by_date.key?(date)
+            end
+
+            [date, shares.sum { |symbol, count| count.abs < 0.0001 ? 0 : count * last_price.fetch(symbol, 0) }.round(2)]
+        end
+
+        chart_dates = DailyPrice.trading_dates(start_date..today)
+        # no prices loaded yet (fresh database): fall back to every calendar day
+        chart_dates = (start_date..today).to_a if chart_dates.empty?
+        last_chart_date = chart_dates.last
+        if last_chart_date < today && trades_by_date.keys.any? { |date| date > last_chart_date }
+            chart_dates << today
+        end
+
+        chart_dates.map { |date| { label: date.iso8601, vw: values[date] } }
     end
 end
 
