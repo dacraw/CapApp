@@ -52,10 +52,14 @@ class User < ApplicationRecord
     # Trades and daily closes are both bucketed by US market date
     MARKET_TIME_ZONE = "America/New_York"
 
-    # Value of the stocks held at the end of each day, for the last `days` days.
-    # Each day uses the shares held after that day's trades, times that day's close
-    # (carried forward over weekends and holidays, and until the nightly price job
-    # adds the latest close).
+    # Value of the stocks held at the end of each trading day, for the last `days` days.
+    # Each day uses the shares held after that day's trades, times that day's close.
+    # Like other trading sites, weekends and holidays aren't plotted; a trade made on
+    # one counts from the next point. If there have been trades since the latest
+    # close (today, before the nightly price job, or on a weekend), a final point for
+    # today shows them, valued at the latest close.
+    # Computed on request from trades and daily_prices, so nothing needs to run per
+    # user: a user who hasn't logged in for weeks still gets a full history.
     # Returns [{ label: "YYYY-MM-DD", vw: Float }, ...]; the graph computes day-over-day changes
     def portfolio_value(days: PORTFOLIO_CHART_DAYS, today: Time.current.in_time_zone(MARKET_TIME_ZONE).to_date)
         start_date = today - days
@@ -88,7 +92,7 @@ class User < ApplicationRecord
             last_price[symbol] = earlier.max_by(&:first).last if earlier.any?
         end
 
-        (start_date..today).map do |date|
+        values = (start_date..today).to_h do |date|
             (trades_by_date[date] || []).each do |trade|
                 shares[trade.symbol] += trade.num_shares
                 # until a market close exists, value new holdings at the trade price
@@ -98,9 +102,18 @@ class User < ApplicationRecord
                 last_price[symbol] = closes_by_date[date] if closes_by_date.key?(date)
             end
 
-            value = shares.sum { |symbol, count| count.abs < 0.0001 ? 0 : count * last_price.fetch(symbol, 0) }.round(2)
-            { label: date.iso8601, vw: value }
+            [date, shares.sum { |symbol, count| count.abs < 0.0001 ? 0 : count * last_price.fetch(symbol, 0) }.round(2)]
         end
+
+        chart_dates = DailyPrice.trading_dates(start_date..today)
+        # no prices loaded yet (fresh database): fall back to every calendar day
+        chart_dates = (start_date..today).to_a if chart_dates.empty?
+        last_chart_date = chart_dates.last
+        if last_chart_date < today && trades_by_date.keys.any? { |date| date > last_chart_date }
+            chart_dates << today
+        end
+
+        chart_dates.map { |date| { label: date.iso8601, vw: values[date] } }
     end
 end
 

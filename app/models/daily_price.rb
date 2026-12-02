@@ -8,6 +8,12 @@ class DailyPrice < ApplicationRecord
     # means a missed or failed run is repaired by the next one, and the first run backfills.
     DEFAULT_REFRESH_DAYS = 45
 
+    # Market days in `range`: the dates that have a close for any stock.
+    # Charts plot only these, so weekends and holidays don't show as flat stretches.
+    def self.trading_dates(range)
+        where(date: range).distinct.order(:date).pluck(:date)
+    end
+
     # Fetches daily bars for every stock from Alpaca and upserts them.
     # Called by `bin/rails prices:refresh` (run daily by GitHub Actions).
     # Returns the number of rows written.

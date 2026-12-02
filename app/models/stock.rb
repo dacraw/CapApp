@@ -7,8 +7,8 @@ class Stock < ApplicationRecord
 
     CHART_DAYS = 30
 
-    # One point per calendar day for the CHART_DAYS days ending on the latest
-    # trading day, carrying the last close across weekends and holidays.
+    # One point per trading day for the CHART_DAYS days ending on the latest
+    # trading day (no weekends or holidays, like other trading sites).
     # Returns [{ label: "YYYY-MM-DD", vw: Float }, ...], or [] if there are no prices.
     def daily_chart(days: CHART_DAYS)
         Stock.daily_charts([self], days: days).fetch(id, [])
@@ -28,12 +28,15 @@ class Stock < ApplicationRecord
             .pluck(:stock_id, :date, :close)
             .group_by(&:first)
 
+        trading_dates = DailyPrice.trading_dates(start_date..latest_date)
+
         stock_ids.index_with do |stock_id|
             closes_by_date = (closes[stock_id] || []).to_h { |_, date, close| [date, close.to_f] }
             next [] if closes_by_date.empty?
 
             last_close = closes_by_date.select { |date, _| date < start_date }.max_by(&:first)&.last
-            (start_date..latest_date).map do |date|
+            # carry the last close over a day this stock didn't trade (e.g. a halt)
+            trading_dates.map do |date|
                 last_close = closes_by_date.fetch(date, last_close)
                 { label: date.iso8601, vw: last_close }
             end
