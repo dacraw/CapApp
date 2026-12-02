@@ -4,7 +4,7 @@
 
 A Robinhood-style mock trading app. Users track stocks, see daily price charts and news, and buy or sell with play money. A portfolio project, not affiliated with Robinhood.
 
-- **Live site:** https://YOUR-SERVICE.onrender.com — TODO: replace with the URL at the top of the Render service page
+- **Live site:** https://capapp-jh9w.onrender.com 
 - **Demo login:** `demo@demo.demo` / `password` (or use the Demo button on the login page)
 - **Heads-up:** the free host sleeps after 15 minutes idle, so the first visit can take about a minute to load.
 
