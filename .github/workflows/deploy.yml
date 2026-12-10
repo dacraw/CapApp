@@ -1,0 +1,75 @@
+# Deploys master to Render and waits for the result, so deploy status shows up
+# in GitHub (Actions tab, the commit's checks, and the repo's Deployments panel)
+# instead of only in the Render dashboard.
+#
+# Render's own auto-deploy is turned off in render.yaml (autoDeployTrigger: off),
+# so this workflow is the only thing that starts deploys.
+#
+# Required repository secrets:
+#   RENDER_API_KEY     Render → Account Settings → API Keys
+#   RENDER_SERVICE_ID  the service's ID (srv-...), shown in its dashboard URL and Settings
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the current deploy instead of
+# cancelling it halfway (Render would keep building anyway).
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    # Free-plan builds are slow; this is a ceiling, not an expectation.
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://capapp-jh9w.onrender.com
+    env:
+      RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+      SERVICE_ID: ${{ secrets.RENDER_SERVICE_ID }}
+      API: https://api.render.com/v1
+    steps:
+      - name: Start Render deploy
+        id: start
+        run: |
+          set -euo pipefail
+          response=$(curl -sS --fail-with-body -X POST "$API/services/$SERVICE_ID/deploys" \
+            -H "Authorization: Bearer $RENDER_API_KEY" \
+            -H "Content-Type: application/json" \
+            -d "{\"commitId\": \"$GITHUB_SHA\", \"clearCache\": \"do_not_clear\"}")
+          deploy_id=$(jq -r '.id' <<<"$response")
+          echo "deploy_id=$deploy_id" >> "$GITHUB_OUTPUT"
+          dashboard="https://dashboard.render.com/web/$SERVICE_ID/deploys/$deploy_id"
+          echo "Started deploy $deploy_id for $GITHUB_SHA"
+          echo "Render logs: $dashboard"
+          echo "Render deploy: [$deploy_id]($dashboard)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Wait for deploy to finish
+        env:
+          DEPLOY_ID: ${{ steps.start.outputs.deploy_id }}
+        run: |
+          set -euo pipefail
+          last=""
+          while true; do
+            status=$(curl -sS --fail-with-body "$API/services/$SERVICE_ID/deploys/$DEPLOY_ID" \
+              -H "Authorization: Bearer $RENDER_API_KEY" | jq -r '.status')
+            if [ "$status" != "$last" ]; then
+              echo "$(date -u +%H:%M:%S) $status"
+              last=$status
+            fi
+            case "$status" in
+              live)
+                echo "Result: ✅ live" >> "$GITHUB_STEP_SUMMARY"
+                exit 0 ;;
+              build_failed|update_failed|pre_deploy_failed|canceled|deactivated)
+                echo "Result: ❌ $status" >> "$GITHUB_STEP_SUMMARY"
+                echo "::error::Render deploy ended with status '$status'. See the Render logs link above."
+                exit 1 ;;
+            esac
+            sleep 15
+          done
