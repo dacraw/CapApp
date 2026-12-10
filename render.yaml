@@ -5,6 +5,8 @@ services:
     name: capapp
     runtime: ruby
     plan: free
+    # Deploys are started by .github/workflows/deploy.yml, so status shows in GitHub.
+    autoDeployTrigger: "off"
     buildCommand: ./bin/render-build.sh
     startCommand: bundle exec puma -C config/puma.rb
     healthCheckPath: /up

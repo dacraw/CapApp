@@ -36,7 +36,11 @@ GitHub Actions (weekdays 22:00 UTC)        Browser
 
 ### Render (web app)
 - **Defined in [render.yaml](render.yaml)** as a Blueprint, on the free plan. Render reads Ruby's version from `.ruby-version` and Node's from `.nvmrc`.
-- **Every merge to `master` deploys automatically.** To redeploy by hand, open the service → **Manual Deploy → Deploy latest commit**.
+- **Every merge to `master` deploys automatically, through GitHub Actions.** [.github/workflows/deploy.yml](.github/workflows/deploy.yml) asks Render's API to deploy that commit, then waits until it's live or failed.
+  - **Where to see status:** the repo's **Actions** tab → "Deploy", the check on the commit, or the **Deployments** panel on the repo's home page. The job summary links to the deploy's logs on Render.
+  - **Render's own auto-deploy is off** (`autoDeployTrigger: "off"` in `render.yaml`), so a push doesn't deploy twice.
+  - **To redeploy by hand:** Actions → **Deploy** → **Run workflow**. (Render's **Manual Deploy** button still works too, but GitHub won't see it.)
+  - **Repository secrets:** `RENDER_API_KEY` (Render → Account Settings → API Keys) and `RENDER_SERVICE_ID` (the `srv-...` ID in the service's dashboard URL).
 - **What the build does:** [bin/render-build.sh](bin/render-build.sh) installs gems and npm packages (the npm `postinstall` builds the webpack bundle), precompiles assets, then runs `db:migrate` and `db:seed`.
   - Migrations run in the build because the free plan has no pre-deploy step and no shell.
   - Seeds only create what's missing, so they're safe to run on every deploy. They add the stock list and the demo user.
@@ -52,7 +56,7 @@ GitHub Actions (weekdays 22:00 UTC)        Browser
   | `RAILS_ENV` | `production` |
 
 - **Health check:** `/up`.
-- **Logs:** the service → **Logs**. Deploy history is under **Events**.
+- **Logs:** the service → **Logs**. Render's deploy history is under **Events**.
 - **Free plan limits:** sleeps after 15 minutes idle; 750 instance-hours and 5 GB of bandwidth per month.
 
 ### Neon (database)
