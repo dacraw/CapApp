@@ -1,9 +1,10 @@
 import React, { useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { createWatchedStock } from "../../actions/watchedStockActions";
-import Spinner from "../other/Spinner";
+import PendingButton from "../other/PendingButton";
 
-export default (props) => {
+const AddWatchedStock = ({ watchlistId, watchedStocks }) => {
+  const dispatch = useDispatch();
   const [symbol, setSymbol] = useState("");
   const stocks = useSelector((state) => state.entities.stocks);
 
@@ -14,52 +15,50 @@ export default (props) => {
     (state) => !!state.loading.pending.addWatchedStock
   );
 
-  const dispatch = useDispatch();
+  // a stock can only be on a watchlist once
+  const watchedSymbols = new Set(watchedStocks.map((stock) => stock.symbol));
+  const availableStocks = Object.values(stocks)
+    .filter((stock) => stock.id && !watchedSymbols.has(stock.symbol))
+    .sort((a, b) => a.symbol.localeCompare(b.symbol));
+  // once the chosen stock is added it leaves the list, which clears the selection
+  const selected = availableStocks.find((stock) => stock.symbol === symbol);
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (stocks[symbol.toUpperCase()]) {
-      dispatch(
-        createWatchedStock({
-          stock_id: stocks[symbol.toUpperCase()].id,
-          watchlist_id: props.params.id,
-        })
-      );
-    }
-
-    // createWatchedStock(stockID)
+    if (!selected) return;
+    dispatch(
+      createWatchedStock({ stock_id: selected.id, watchlist_id: watchlistId })
+    );
   };
+
   return (
-    <tr>
-      <td colSpan="5">
-        <form className="add-watched-stock" onSubmit={handleSubmit}>
-          <label htmlFor="add-watched-stock-symbol">Stock Symbol:</label>
-          {/* <input id="add-watched-stock-symbol" type="text" value={symbol} onChange={(e) => setSymbol(e.currentTarget.value)}/> */}
-          <select
-            disabled={loadingStocks}
-            defaultValue="Click here to select a stock"
-            onChange={(e) => setSymbol(e.currentTarget.value)}
-          >
-            <option value="Click here to select a stock" disabled>
-              {loadingStocks
-                ? "Loading stocks…"
-                : "Click here to select a stock"}
-            </option>
-            {Object.keys(stocks)
-              .sort()
-              .map((stockSymbol, i) => (
-                <option key={i} value={stockSymbol}>
-                  {stockSymbol}
-                </option>
-              ))}
-          </select>
-          <input
-            type="submit"
-            value={isAdding ? "Adding…" : "Add Stock to List"}
-            disabled={isAdding}
-          />
-          {isAdding && <Spinner label="Adding stock" />}
-        </form>
-      </td>
-    </tr>
+    <form className="add-watched-stock" onSubmit={handleSubmit}>
+      <select
+        aria-label="Stock to add"
+        disabled={loadingStocks || isAdding}
+        value={selected ? symbol : ""}
+        onChange={(e) => setSymbol(e.currentTarget.value)}
+      >
+        <option value="" disabled>
+          {loadingStocks ? "Loading stocks…" : "Select a stock"}
+        </option>
+        {availableStocks.map((stock) => (
+          <option key={stock.symbol} value={stock.symbol}>
+            {stock.symbol} – {stock.company}
+          </option>
+        ))}
+      </select>
+      <PendingButton
+        className="generic"
+        type="submit"
+        pending={isAdding}
+        pendingText="Adding…"
+        disabled={!selected}
+      >
+        Add Stock
+      </PendingButton>
+    </form>
   );
 };
+
+export default AddWatchedStock;

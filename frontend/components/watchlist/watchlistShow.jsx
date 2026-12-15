@@ -31,58 +31,76 @@ export default () => {
         <header>
           <DashNavBar />
         </header>
-        <div className="skeleton-group" role="status">
-          <span className="visually-hidden">Loading watchlist</span>
-          <div
-            className="skeleton"
-            style={{ width: "30%", height: "2em" }}
-          ></div>
-          <table className="watchlist-show">
-            <tbody>
-              <WatchlistRowSkeleton />
-              <WatchlistRowSkeleton />
-              <WatchlistRowSkeleton />
-            </tbody>
-          </table>
-        </div>
+        <main className="functional-component-container">
+          <section className="main skeleton-group" role="status">
+            <span className="visually-hidden">Loading watchlist</span>
+            <div
+              className="skeleton"
+              style={{ width: "30%", height: "2em" }}
+            ></div>
+            <table className="watchlist-show">
+              <tbody>
+                <WatchlistRowSkeleton />
+                <WatchlistRowSkeleton />
+                <WatchlistRowSkeleton />
+              </tbody>
+            </table>
+          </section>
+        </main>
       </>
     );
   }
-  const watchlistID = params.id;
-  const watchlist = watchlists[watchlistID];
-  let watchedStocks;
+  const watchlist = watchlists[params.id];
+  const watchedStocks = Object.values(watchlist.watchedStocks || {});
 
-  if (watchlistID in watchlists && !!watchlist.watchedStocks) {
-    watchedStocks = watchlist.watchedStocks;
-  } else {
-    watchedStocks = {};
-  }
   return (
     <>
       <header>
         <DashNavBar />
       </header>
-      <h1 className="watchlist-show-title">{watchlists[params.id].title}</h1>
-      <h5 className="watchlist-show-num-items">
-        {Object.keys(watchedStocks).length} items
-      </h5>
-      <table className="watchlist-show">
-        <tbody>
-          <AddWatchedStock params={params} />
-          <tr>
-            <th>Symbol</th>
-            <th>Company</th>
-            <th>Current Price</th>
-            <th>Daily % Change</th>
-            <th></th>
-          </tr>
-          {Object.keys(watchedStocks).length
-            ? Object.values(watchedStocks).map((stock) => (
-                <WatchlistStock key={stock.symbol} watchedStock={stock} />
-              ))
-            : ""}
-        </tbody>
-      </table>
+      <main className="functional-component-container">
+        <section className="main">
+          <div className="watchlist-show-header">
+            <div>
+              <h1 className="watchlist-show-title">{watchlist.title}</h1>
+              <h5 className="watchlist-show-num-items">
+                {watchedStocks.length}{" "}
+                {watchedStocks.length === 1 ? "stock" : "stocks"}
+              </h5>
+            </div>
+            <AddWatchedStock
+              watchlistId={params.id}
+              watchedStocks={watchedStocks}
+            />
+          </div>
+          {watchedStocks.length > 0 ? (
+            <table className="watchlist-show">
+              <thead>
+                <tr>
+                  <th>Symbol</th>
+                  <th className="company">Company</th>
+                  <th className="number">Last Close</th>
+                  <th className="number">Daily Change</th>
+                  <th className="number">As Of</th>
+                  <th>
+                    <span className="visually-hidden">Remove</span>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {watchedStocks.map((stock) => (
+                  <WatchlistStock key={stock.id} watchedStock={stock} />
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="watchlist-show-empty">
+              This watchlist is empty. Select a stock above to start tracking
+              it.
+            </p>
+          )}
+        </section>
+      </main>
     </>
   );
 };

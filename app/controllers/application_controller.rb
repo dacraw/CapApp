@@ -9,6 +9,10 @@ class ApplicationController < ActionController::Base
         !!current_user
     end
 
+    def require_login
+        render json: ["You must be logged in"], status: 401 unless logged_in?
+    end
+
     def login(user) 
         session[:session_token] = user.reset_session_token!
     end

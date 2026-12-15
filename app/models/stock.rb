@@ -51,6 +51,34 @@ class Stock < ApplicationRecord
         { price: closes[0], previous_price: closes[1] }
     end
 
+    # The latest close and its change from the close before, for every stock, with one query.
+    # Returns { stock_id => { price:, percentage_change:, date: } }, leaving out
+    # stocks with fewer than two closes (like latest_prices).
+    def self.latest_prices_by_stock_id
+        ranked = DailyPrice.select(
+            :stock_id, :date, :close,
+            "ROW_NUMBER() OVER (PARTITION BY stock_id ORDER BY date DESC) AS recency"
+        )
+        closes = DailyPrice
+            .from(ranked, :daily_prices)
+            .where("recency <= 2")
+            .order(date: :desc)
+            .pluck(:stock_id, :date, :close)
+            .group_by(&:first)
+
+        closes.select { |_, rows| rows.length == 2 }.transform_values do |rows|
+            (_, date, close), (_, _, previous_close) = rows
+            price = close.to_f
+            previous_price = previous_close.to_f
+
+            {
+                price: price,
+                percentage_change: ((price - previous_price) / previous_price * 100).round(2),
+                date: date
+            }
+        end
+    end
+
     def cached_company_about
         cached_company_about = company_abouts.order(created_at: :desc).limit(1).take
 

@@ -1,6 +1,6 @@
 import React from "react";
 
-const columns = Array.from({ length: 5 }, (_, i) => i);
+const columns = Array.from({ length: 6 }, (_, i) => i);
 
 export default function WatchlistRowSkeleton() {
   return (

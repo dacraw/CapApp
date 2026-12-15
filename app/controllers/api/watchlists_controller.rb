@@ -1,4 +1,6 @@
 class Api::WatchlistsController < ApplicationController
+    before_action :require_login, only: [:create, :destroy]
+
     # business news
     def index
         @watchlists = Watchlist.where(user_id: current_user).order(updated_at: :desc)
@@ -18,7 +20,10 @@ class Api::WatchlistsController < ApplicationController
     end
 
     def destroy
-        @watchlist = Watchlist.find(params[:id])
+        # only the user's own watchlists, so one can't be deleted by guessing its id
+        @watchlist = current_user.watchlists.find_by(id: params[:id])
+        return render json: ["Watchlist not found"], status: 404 unless @watchlist
+
         if @watchlist.destroy
             render :destroy
         else
