@@ -22,7 +22,7 @@ export const dayChange = (chart, index) => {
   return { dollarChange: dollars.toFixed(2), percentageChange: percentage.toFixed(2) };
 };
 
-const formatDate = (label) =>
+export const formatDate = (label) =>
   new Date(`${label}T00:00:00`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",

@@ -18,6 +18,7 @@ class User < ApplicationRecord
         through: :portfolios,
         source: :stocks
 
+    has_many :watchlists
 
     def self.find_by_credentials(username, password)
         user = User.find_by(username: username)

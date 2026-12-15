@@ -29,7 +29,7 @@ GitHub Actions (weekdays 22:00 UTC)        Browser
        └─ upserts them into Neon                  └─ fetches news and company info from Polygon, both cached
 ```
 
-- **The website never calls Alpaca for prices.** Charts and portfolio values come from the `daily_prices` table, which only the scheduled job fills. So the site still works if Alpaca is down, and API rate limits don't matter.
+- **The website never calls Alpaca for prices.** Charts, watchlists and portfolio values come from the `daily_prices` table, which only the scheduled job fills. So the site still works if Alpaca is down, and API rate limits don't matter.
 - **Each run re-fetches the last 45 days.** A missed or failed run is repaired by the next one.
 
 ## Deployment

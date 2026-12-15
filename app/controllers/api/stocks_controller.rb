@@ -13,6 +13,7 @@ class Api::StocksController < ApplicationController
 
     def index
         @stocks = Stock.order(:symbol)
+        @prices = Stock.latest_prices_by_stock_id
         render :index
     end
 end

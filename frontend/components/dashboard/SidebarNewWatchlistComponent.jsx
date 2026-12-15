@@ -44,11 +44,11 @@ export default class SidebarNewWatchlistComponent extends Component {
                 <form onSubmit={this.handleSubmit}>
                     <div className="two-col top">
                         <i className="fas fa-lightbulb"></i>
-                        <input onChange={this.handleChange} value={this.state.title} type="text" name="title" placeholder="Watchlist Title" />
+                        <input onChange={this.handleChange} value={this.state.title} type="text" name="title" placeholder="Watchlist Title" aria-label="Watchlist title" />
                     </div>
                     <div className="two-col bottom">
                         <button type="button" onClick={this.hide} className="cancel">Cancel</button>
-                        <PendingButton className="create-watchlist generic" type="submit" pending={isCreating} pendingText="Creating…">Create Watchlist</PendingButton>
+                        <PendingButton className="create-watchlist generic" type="submit" pending={isCreating} pendingText="Creating…">Create</PendingButton>
                     </div>
                     <ul className="new-watchlist-errors">
                         {(Object.values(errors).length) ? Object.values(errors).map(error => <li>{error}</li>) : ""}
