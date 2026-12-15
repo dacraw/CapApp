@@ -1,52 +1,71 @@
 import {
   START_LOADING_STOCK,
   RECEIVE_STOCK,
+  RECEIVE_STOCK_ERRORS,
   START_LOADING_STOCKS,
   RECEIVE_STOCKS,
+  RECEIVE_STOCKS_ERRORS,
 } from "../actions/stock_actions";
-import { START_LOADING_NEWS, RECEIVE_NEWS } from "../actions/newsActions";
+import {
+  START_LOADING_NEWS,
+  RECEIVE_NEWS,
+  RECEIVE_NEWS_ERRORS,
+} from "../actions/newsActions";
 import {
   START_LOADING_WATCHLIST,
-  RECEIVE_SINGLE_WATCHLIST,
   RECEIVE_ALL_WATCHLISTS,
+  RECEIVE_WATCHLIST_ERRORS,
 } from "../actions/watchlistActions";
 import {
   START_LOADING_PORTFOLIOS,
   RECEIVE_PORTFOLIOS,
-  START_CREATING_PORTFOLIO,
-  RECEIVE_PORTFOLIO,
+  RECEIVE_PORTFOLIO_ERRORS,
 } from "../actions/portfolio_actions";
-import merge from "lodash/merge";
+import { START_PENDING, STOP_PENDING } from "../actions/pendingActions";
+import { LOGOUT_CURRENT_USER } from "../actions/session_actions";
 
-export default (state = {}, action) => {
+// The *Loader flags track page data being fetched (shown as skeletons). They're
+// undefined until the first fetch starts, so `!== false` means "not loaded yet".
+// `pending` tracks user actions in flight (shown as button spinners), by key.
+const _nullState = { pending: {} };
+
+export default (state = _nullState, action) => {
   Object.freeze(state);
   switch (action.type) {
     case START_LOADING_STOCK:
-      return merge({}, state, { stockLoader: true });
     case RECEIVE_STOCK:
-      return merge({}, state, { stockLoader: false });
+      return { ...state, failedStock: null };
+    case RECEIVE_STOCK_ERRORS:
+      return { ...state, failedStock: action.symbol };
     case START_LOADING_STOCKS:
-      return merge({}, state, { stockLoader: true });
+      return { ...state, stocksLoader: true };
     case RECEIVE_STOCKS:
-      return merge({}, state, { stockLoader: false });
+      return { ...state, stocksLoader: false, stocksLoaded: true };
+    case RECEIVE_STOCKS_ERRORS:
+      return { ...state, stocksLoader: false };
     case START_LOADING_NEWS:
-      return merge({}, state, { newsLoader: true });
+      return { ...state, newsLoader: true };
     case RECEIVE_NEWS:
-      return merge({}, state, { newsLoader: false });
+    case RECEIVE_NEWS_ERRORS:
+      return { ...state, newsLoader: false };
     case START_LOADING_WATCHLIST:
-      return merge({}, state, { watchlistLoader: true });
-    case RECEIVE_SINGLE_WATCHLIST:
-      return merge({}, state, { watchlistLoader: false });
+      return { ...state, watchlistLoader: true };
     case RECEIVE_ALL_WATCHLISTS:
-      return merge({}, state, { watchlistLoader: false });
+    case RECEIVE_WATCHLIST_ERRORS:
+      return { ...state, watchlistLoader: false };
     case START_LOADING_PORTFOLIOS:
-      return merge({}, state, { portfolioLoader: true });
+      return { ...state, portfolioLoader: true };
     case RECEIVE_PORTFOLIOS:
-      return merge({}, state, { portfolioLoader: false });
-    case START_CREATING_PORTFOLIO:
-      return merge({}, state, { portfolioLoader: true });
-    case RECEIVE_PORTFOLIO:
-      return merge({}, state, { portfolioLoader: false });
+    case RECEIVE_PORTFOLIO_ERRORS:
+      return { ...state, portfolioLoader: false };
+    case START_PENDING:
+      return { ...state, pending: { ...state.pending, [action.key]: true } };
+    case STOP_PENDING: {
+      const { [action.key]: _, ...pending } = state.pending;
+      return { ...state, pending };
+    }
+    case LOGOUT_CURRENT_USER:
+      return _nullState;
     default:
       return state;
   }

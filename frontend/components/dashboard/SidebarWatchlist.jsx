@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import DashMainSidebarGraph from "./DashMainSidebarGraph";
 import { useSelector, useDispatch } from "react-redux";
 import { deleteWatchlist } from "../../actions/watchlistActions";
+import Spinner from "../other/Spinner";
 
 export default (props) => {
   const { watchlist } = props;
@@ -15,13 +16,16 @@ export default (props) => {
   };
 
   const dispatch = useDispatch();
+  const isDeleting = useSelector(
+    (state) => !!state.loading.pending[`deleteWatchlist:${watchlist.id}`]
+  );
 
   const hideOptions = () => {
     $(".watchlist-sidebar-options").hide();
   };
 
   return (
-    <div>
+    <div className={isDeleting ? "is-pending" : ""} aria-busy={isDeleting}>
       <Link
         onMouseEnter={() => hideOptions()}
         className="watchlist"
@@ -29,6 +33,7 @@ export default (props) => {
       >
         <i className="fas fa-lightbulb"></i>
         <h2 className="watchlist-title">{watchlist.title}</h2>
+        {isDeleting && <Spinner label="Deleting watchlist" />}
         <i
           onClick={showOptions}
           key={watchlist.id}

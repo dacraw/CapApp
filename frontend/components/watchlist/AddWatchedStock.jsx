@@ -1,10 +1,18 @@
 import React, { useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import { createWatchedStock } from "../../actions/watchedStockActions";
+import Spinner from "../other/Spinner";
 
 export default (props) => {
   const [symbol, setSymbol] = useState("");
   const stocks = useSelector((state) => state.entities.stocks);
+
+  const loadingStocks = useSelector(
+    ({ loading }) => !!loading.stocksLoader && !loading.stocksLoaded
+  );
+  const isAdding = useSelector(
+    (state) => !!state.loading.pending.addWatchedStock
+  );
 
   const dispatch = useDispatch();
   const handleSubmit = (e) => {
@@ -27,11 +35,14 @@ export default (props) => {
           <label htmlFor="add-watched-stock-symbol">Stock Symbol:</label>
           {/* <input id="add-watched-stock-symbol" type="text" value={symbol} onChange={(e) => setSymbol(e.currentTarget.value)}/> */}
           <select
+            disabled={loadingStocks}
             defaultValue="Click here to select a stock"
             onChange={(e) => setSymbol(e.currentTarget.value)}
           >
             <option value="Click here to select a stock" disabled>
-              Click here to select a stock
+              {loadingStocks
+                ? "Loading stocks…"
+                : "Click here to select a stock"}
             </option>
             {Object.keys(stocks)
               .sort()
@@ -41,7 +52,12 @@ export default (props) => {
                 </option>
               ))}
           </select>
-          <input type="submit" value="Add Stock to List" />
+          <input
+            type="submit"
+            value={isAdding ? "Adding…" : "Add Stock to List"}
+            disabled={isAdding}
+          />
+          {isAdding && <Spinner label="Adding stock" />}
         </form>
       </td>
     </tr>

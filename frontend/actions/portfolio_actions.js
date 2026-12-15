@@ -1,4 +1,5 @@
 import * as PortfolioUtil from "../util/portfolio_util";
+import { trackPending } from "./pendingActions";
 
 export const RECEIVE_PORTFOLIO_ERRORS = "RECEIVE_PORTFOLIO_ERRORS";
 export const REMOVE_PORTFOLIO = "REMOVE_PORTFOLIO";
@@ -7,7 +8,6 @@ export const RECEIVE_PORTFOLIOS = "RECEIVE_PORTFOLIOS";
 export const RECEIVE_PORTFOLIO = "RECEIVE_PORTFOLIO";
 
 export const START_LOADING_PORTFOLIOS = "START_LOADING_PORTFOLIOS";
-export const START_CREATING_PORTFOLIO = "START_CREATING_PORTFOLIO";
 
 export const CLEAR_SUCCESS = "CLEAR_SUCCESS";
 export const CLEAR_MESSAGES = "CLEAR_MESSAGES";
@@ -30,15 +30,15 @@ const receivePortfolio = (portfolio) => ({
 const startLoadingPortfolios = () => ({
   type: START_LOADING_PORTFOLIOS,
 });
-const startCreatingPortfolio = () => ({
-  type: START_CREATING_PORTFOLIO,
-});
 
 export const createPortfolio = (portfolio) => (dispatch) => {
-  dispatch(startCreatingPortfolio());
-  return PortfolioUtil.createPortfolio(portfolio).then(
-    (portfolio) => dispatch(receivePortfolio(portfolio)),
-    (errs) => dispatch(receivePortfolioErrors(errs.responseJSON))
+  return trackPending(
+    dispatch,
+    "trade",
+    PortfolioUtil.createPortfolio(portfolio).then(
+      (portfolio) => dispatch(receivePortfolio(portfolio)),
+      (errs) => dispatch(receivePortfolioErrors(errs.responseJSON))
+    )
   );
 };
 

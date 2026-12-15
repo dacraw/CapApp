@@ -5,7 +5,7 @@ import SidebarNewWatchlistComponent from './SidebarNewWatchlistComponent'
 const mapStateToProps = state => {
     return ({
         errors: state.errors.watchlists,
-        watchlistLoading: state.loading,
+        isCreating: !!state.loading.pending.createWatchlist,
         watchlists: state.entities.watchlists,
     })
 }

@@ -1,5 +1,5 @@
 import React, { Component } from 'react'
-import Loader2 from '../other/loader2'
+import PendingButton from '../other/PendingButton'
 
 export default class SidebarNewWatchlistComponent extends Component {
     constructor(props){
@@ -37,15 +37,7 @@ export default class SidebarNewWatchlistComponent extends Component {
         this.props.clearWatchlistErrors();
     }
     render() {
-        const {errors, watchlistLoading} = this.props;
-
-        let submitButton;
-        if (watchlistLoading === true){
-            submitButton = ( <Loader2 /> )
-        } else {
-            submitButton = ( <button className="create-watchlist generic" type="submit">Create Watchlist</button> )
-        }
-        
+        const {errors, isCreating} = this.props;
 
         return (
             <div className="add-new-watchlist" id="add-new-watchlist">
@@ -56,7 +48,7 @@ export default class SidebarNewWatchlistComponent extends Component {
                     </div>
                     <div className="two-col bottom">
                         <button type="button" onClick={this.hide} className="cancel">Cancel</button>
-                        <button className="create-watchlist generic" type="submit">Create Watchlist</button>
+                        <PendingButton className="create-watchlist generic" type="submit" pending={isCreating} pendingText="Creating…">Create Watchlist</PendingButton>
                     </div>
                     <ul className="new-watchlist-errors">
                         {(Object.values(errors).length) ? Object.values(errors).map(error => <li>{error}</li>) : ""}

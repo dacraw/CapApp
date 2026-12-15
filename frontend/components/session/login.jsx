@@ -1,4 +1,5 @@
 import React from "react";
+import PendingButton from "../other/PendingButton";
 // import image from "../../../app/assets/images/gradient-1.jpg";
 
 class Login extends React.Component {
@@ -53,6 +54,8 @@ class Login extends React.Component {
   }
 
   render() {
+    const { pending } = this.props;
+    const busy = !!(pending.login || pending.demoLogin);
     let errors;
     let invalidCredentialCntr = document.querySelector(
       ".login-invalid-credentials"
@@ -60,7 +63,9 @@ class Login extends React.Component {
 
     // this conditional checks if errors exists AND if the DOM container is loaded;
     // this is to avoid errors when switching from the signup route to here
+    // errors from the last attempt stay hidden while a new one is in flight
     if (
+      !busy &&
       this.props.errors &&
       this.props.errors[0].length > 0 &&
       invalidCredentialCntr
@@ -78,9 +83,15 @@ class Login extends React.Component {
         <div className="login-form">
           <section className="relative">
             <section className="demo-user">
-              <button onClick={this.props.demoUser}>
+              <PendingButton
+                type="button"
+                onClick={this.props.demoUser}
+                pending={pending.demoLogin}
+                pendingText="Signing you in…"
+                disabled={busy}
+              >
                 Click Here To Demo<i className="fas fa-comment-dollar"></i>
-              </button>
+              </PendingButton>
             </section>
             <div className="login-form-holder">
               <form className="session-form" onSubmit={this.handleSubmit}>
@@ -122,7 +133,14 @@ class Login extends React.Component {
                 </div>
 
                 <ul className="login-invalid-credentials">{errors}</ul>
-                <button type="submit">Sign In</button>
+                <PendingButton
+                  type="submit"
+                  pending={pending.login}
+                  pendingText="Signing in…"
+                  disabled={busy}
+                >
+                  Sign In
+                </PendingButton>
               </form>
             </div>
           </section>

@@ -2,20 +2,52 @@ import React, { useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import WatchlistStock from "./WatchlistStock";
 import AddWatchedStock from "./AddWatchedStock";
-import { redirect, useParams } from "react-router";
+import { Navigate, useParams } from "react-router";
 import { fetchAllWatchlists } from "../../actions/watchlistActions";
+import { fetchPortfolios } from "../../actions/portfolio_actions";
 import DashNavBar from "../nav/dash_nav_bar";
+import WatchlistRowSkeleton from "./WatchlistRowSkeleton";
 
 export default () => {
   const dispatch = useDispatch();
+  const currentUser = useSelector((state) => state.session.id);
   useEffect(() => {
     dispatch(fetchAllWatchlists());
-  });
+    // the nav bar shows the portfolio value and cash available
+    dispatch(fetchPortfolios(currentUser));
+  }, []);
   const params = useParams();
   const watchlists = useSelector((state) => state.entities.watchlists);
-  if (!Object.values(watchlists).length) return null;
+  const watchlistsLoading = useSelector(
+    (state) => state.loading.watchlistLoader
+  );
 
-  if (!(params.id in watchlists)) return redirect("/dashboard");
+  if (!(params.id in watchlists)) {
+    if (watchlistsLoading === false) {
+      return <Navigate to="/dashboard" replace />;
+    }
+    return (
+      <>
+        <header>
+          <DashNavBar />
+        </header>
+        <div className="skeleton-group" role="status">
+          <span className="visually-hidden">Loading watchlist</span>
+          <div
+            className="skeleton"
+            style={{ width: "30%", height: "2em" }}
+          ></div>
+          <table className="watchlist-show">
+            <tbody>
+              <WatchlistRowSkeleton />
+              <WatchlistRowSkeleton />
+              <WatchlistRowSkeleton />
+            </tbody>
+          </table>
+        </div>
+      </>
+    );
+  }
   const watchlistID = params.id;
   const watchlist = watchlists[watchlistID];
   let watchedStocks;

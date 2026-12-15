@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import LoaderTwo from "../other/loader2";
+import PendingButton from "../other/PendingButton";
 import { useParams } from "react-router";
 import { useDispatch, useSelector } from "react-redux";
 import { createPortfolio } from "../../actions/portfolio_actions";
@@ -16,7 +16,7 @@ const StockShowSidebar = () => {
   const [formType, setFormType] = useState("buy");
   const [investType, setInvestType] = useState("Shares");
   const errors = useSelector((state) => state.errors);
-  const portfolioLoader = useSelector((state) => state.loading.portfolioLoader);
+  const isTrading = useSelector((state) => !!state.loading.pending.trade);
   useEffect(() => {
     // dispatch(fetchStocks());
     // dispatch(fetchPortfolios(currentUser));
@@ -228,19 +228,22 @@ const StockShowSidebar = () => {
 
             <section className="success">{userInfo.newShares}</section>
             <section className="errors">{errors[0]}</section>
-            {portfolioLoader ? (
-              <LoaderTwo />
-            ) : (
-              <button className={dollarChange}>
-                {formType[0].toUpperCase() + formType.slice(1)} {symbol}
-              </button>
-            )}
+            <PendingButton
+              className={dollarChange}
+              pending={isTrading}
+              pendingText={`${formType === "buy" ? "Buying" : "Selling"} ${symbol}…`}
+            >
+              {formType[0].toUpperCase() + formType.slice(1)} {symbol}
+            </PendingButton>
           </form>
         </section>
         <hr />
         <section className={`buying-power bottom show ${dollarChange}`}>
           <a onClick={showBox}>
-            {portfolios.cashAvailable} available for trading.{" "}
+            {portfolios.cashAvailable || (
+              <span className="skeleton skeleton-amount"></span>
+            )}{" "}
+            available for trading.{" "}
           </a>
           <div className="info-box" id="sidebar-info-dropdown">
             <h3>Good luck!</h3>

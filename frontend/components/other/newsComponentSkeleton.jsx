@@ -5,7 +5,7 @@ const items = Array.from({ length: 5 }, (_, i) => i);
 const NewsComponentItemSkeleton = () => {
   return (
     <div className="dashboard-news-item">
-      <a target="_blank" className="">
+      <a>
         <div className="left">
           <p className="source skeleton"></p>
           <h3 className="title skeleton" style={{ height: "3em" }}></h3>
@@ -18,11 +18,10 @@ const NewsComponentItemSkeleton = () => {
 
 export default function NewsComponentSkeleton() {
   return (
-    <div>
+    <div className="skeleton-group" aria-hidden="true">
       {items.map((i) => (
         <NewsComponentItemSkeleton key={i} />
       ))}
-      <p>hey</p>
     </div>
   );
 }

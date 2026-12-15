@@ -24,7 +24,7 @@ export default () => {
   );
   return (
     <div>
-      {watchlistsLoading ? (
+      {watchlistsLoading !== false ? (
         <SidebarWatchlistsSkeleton />
       ) : Object.values(watchlists).length > 0 ? (
         Object.values(watchlists).map((watchlist, idx) => (
