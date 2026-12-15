@@ -66,7 +66,7 @@ export const enterSearchList = (e) => {
   }
 };
 
-export const filterResults = (e, setSearchValue, params) => {
+export const filterResults = (e, setSearchValue, params, stocks) => {
   e.preventDefault();
 
   $(".category").show();
@@ -105,7 +105,7 @@ export const filterResults = (e, setSearchValue, params) => {
         li[i].style.display = "block";
         // change has this ternary for when it's on the stock show page, or dashboard page. for the search results
         const change = params.symbol
-          ? stocks[params.symbol.toUpperCase()].dollarChange
+          ? stocks[params.symbol.toUpperCase()]?.dollarChange
           : "";
         const color = change <= 0 ? "negative-change" : "";
 
