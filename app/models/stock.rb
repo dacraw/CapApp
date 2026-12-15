@@ -65,9 +65,15 @@ class Stock < ApplicationRecord
         cached_company_news = company_news.order(created_at: :desc).limit(1).take
 
         if (cached_company_news.present? && (Time.now.utc - cached_company_news.created_at.utc > 1.hour)) || cached_company_news.blank?
-            cached_company_news = CompanyNews.fetch_data(self) || cached_company_news
+            begin
+                cached_company_news = CompanyNews.fetch_data(self) || cached_company_news
+            rescue ExternalApi::RateLimited
+                rate_limited = true
+            end
         end
 
-        cached_company_news || CompanyNews.new(stock: self, data: [])
+        news = cached_company_news || CompanyNews.new(stock: self, data: [])
+        news.rate_limited = rate_limited.present?
+        news
     end
 end

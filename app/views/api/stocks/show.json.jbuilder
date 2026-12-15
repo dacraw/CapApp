@@ -18,7 +18,9 @@ json.set! @stock.symbol do
     percentage_change = ((current_price - previous_price) / previous_price * 100).round(2)
     json.percentageChange percentage_change
 
-    json.news @stock.cached_company_news.data
+    news = @stock.cached_company_news
+    json.news news.data
+    json.newsRateLimited news.rate_limited
     
     about = JSON.parse(@stock.cached_company_about.data)
     json.about about

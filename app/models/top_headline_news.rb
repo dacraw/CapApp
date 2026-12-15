@@ -1,6 +1,9 @@
 class TopHeadlineNews < ApplicationRecord
     validates_presence_of :data
 
+    # True when this is older news, shown because the news API limit was reached.
+    attr_accessor :rate_limited
+
     CACHE_FOR = 1.hour
 
     # Always returns a record: fresh if the API call succeeds, otherwise the most
@@ -9,11 +12,16 @@ class TopHeadlineNews < ApplicationRecord
         most_recent_top_headline_news = TopHeadlineNews.order(created_at: :desc).limit(1).take
 
         if most_recent_top_headline_news.blank? || Time.now - most_recent_top_headline_news.created_at.utc > CACHE_FOR
-            # news about the stocks in the app (Alpaca's unfiltered feed is mostly small-cap analyst notes)
-            articles = AlpacaClient.news_articles(symbols: Stock.pluck(:symbol), limit: 5)
+            begin
+                articles = PolygonNews.articles
+            rescue ExternalApi::RateLimited
+                rate_limited = true
+            end
             most_recent_top_headline_news = TopHeadlineNews.create(data: articles) if articles.present?
         end
 
-        most_recent_top_headline_news || TopHeadlineNews.new(data: [])
+        headlines = most_recent_top_headline_news || TopHeadlineNews.new(data: [])
+        headlines.rate_limited = rate_limited.present?
+        headlines
     end
 end

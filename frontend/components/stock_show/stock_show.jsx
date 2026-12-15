@@ -62,7 +62,7 @@ const StockShow = () => {
 
           <main className="stock-show-container">
             <AboutComponent about={stock.about} />
-            <NewsComponent news={stock.news} />
+            <NewsComponent news={stock.news} rateLimited={stock.newsRateLimited} />
           </main>
         </>
       );

@@ -1,6 +1,7 @@
-business_news = TopHeadlineNews.fetch_data.data
+business_news = TopHeadlineNews.fetch_data
 
-json.array! business_news do |business_news_item|
+json.rateLimited business_news.rate_limited
+json.articles business_news.data do |business_news_item|
     json.source business_news_item['source']
     json.description business_news_item['description']
     json.title business_news_item['title']
