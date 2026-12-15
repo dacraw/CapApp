@@ -1,12 +1,15 @@
 require "net/http"
 
-# Fetches and parses JSON from third-party APIs (Alpaca news, Polygon).
+# Fetches and parses JSON from third-party APIs (Polygon).
 # Returns nil instead of raising on network failures, non-2xx responses, or bad JSON,
 # so callers can fall back to cached data rather than 500ing.
 module ExternalApi
   TIMEOUT_SECONDS = 10
 
-  def self.get_json(url, headers: {})
+  class RateLimited < StandardError; end
+
+  # Pass raise_if_rate_limited: true to get RateLimited instead of nil on a 429.
+  def self.get_json(url, headers: {}, raise_if_rate_limited: false)
     uri = URI.parse(url)
     response = Net::HTTP.start(uri.host, uri.port, use_ssl: uri.scheme == "https",
                                open_timeout: TIMEOUT_SECONDS, read_timeout: TIMEOUT_SECONDS) do |http|
@@ -17,6 +20,7 @@ module ExternalApi
 
     unless response.is_a?(Net::HTTPSuccess)
       Rails.logger.warn("[ExternalApi] #{uri.host} responded #{response.code}: #{response.body.to_s.truncate(300)}")
+      raise RateLimited if raise_if_rate_limited && response.is_a?(Net::HTTPTooManyRequests)
       return nil
     end
 
