@@ -17,7 +17,7 @@ export default function StockSearch({ stocks }) {
       <input
         id="stock-search"
         onChange={(e) => {
-          filterResults(e, setSearchValue, params);
+          filterResults(e, setSearchValue, params, stocks);
         }}
         onKeyUp={enterSearchList}
         value={searchValue}

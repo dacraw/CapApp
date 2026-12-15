@@ -12,7 +12,7 @@ class Api::StocksController < ApplicationController
     end
 
     def index
-        @stocks = Stock.where(symbol: ['META', "MSFT", "AAPL", "GOOG"])
+        @stocks = Stock.order(:symbol)
         render :index
     end
 end
