@@ -1,4 +1,5 @@
 import * as APIUtil from '../util/session_api_util';
+import { trackPending } from './pendingActions';
 
 export const RECEIVE_CURRENT_USER = 'RECEIVE_CURRENT_USER';
 export const RECEIVE_SESSION_ERRORS = 'RECEIVE_SESSION_ERRORS';
@@ -25,24 +26,26 @@ const logoutCurrentUser = () => {
     })
 }
 
-export const login = formUser => dispatch => {
-    return APIUtil.login(formUser)
+export const login = (formUser, pendingKey = 'login') => dispatch => {
+    return trackPending(dispatch, pendingKey, APIUtil.login(formUser)
         .then(
-            user => dispatch(receiveCurrentUser(user)), 
+            user => dispatch(receiveCurrentUser(user)),
             errs => dispatch(receiveSessionErrors(errs.responseJSON))
-        )
+        ))
 }
 
+export const demoLogin = () => login({ username: 'demo@demo.demo', password: 'password' }, 'demoLogin');
+
 export const signup = formUser => dispatch => {
-    return APIUtil.signup(formUser)
+    return trackPending(dispatch, 'signup', APIUtil.signup(formUser)
         .then(
-            user => dispatch(receiveCurrentUser(user)), 
+            user => dispatch(receiveCurrentUser(user)),
             errs => dispatch(receiveSessionErrors(errs.responseJSON))
-        )
+        ))
 }
 
 export const logout = () => dispatch => {
-    return APIUtil.logout()
+    return trackPending(dispatch, 'logout', APIUtil.logout()
         .then(
-            () => dispatch(logoutCurrentUser()))
+            () => dispatch(logoutCurrentUser())))
 }

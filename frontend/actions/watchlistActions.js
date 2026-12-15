@@ -1,4 +1,5 @@
 import * as WatchlistUtil from "../util/watchlistUtil";
+import { trackPending } from "./pendingActions";
 
 export const RECEIVE_ALL_WATCHLISTS = "RECEIVE_ALL_WATCHLISTS";
 export const RECEIVE_SINGLE_WATCHLIST = "RECEIVE_SINGLE_WATCHLIST";
@@ -48,23 +49,29 @@ export const fetchAllWatchlists = () => (dispatch) => {
 // }
 
 export const createWatchlist = (watchlist) => (dispatch) => {
-  dispatch(startLoadingWatchlist());
-  return WatchlistUtil.createWatchlist(watchlist).then(
-    (response) => {
-      dispatch(receiveSingleWatchlist(response));
-      // document.querySelector('#add-new-watchlist').style.display = "none";
-    },
-    (errors) => dispatch(receiveWatchlistErrors(errors.responseJSON))
+  return trackPending(
+    dispatch,
+    "createWatchlist",
+    WatchlistUtil.createWatchlist(watchlist).then(
+      (response) => {
+        dispatch(receiveSingleWatchlist(response));
+        // document.querySelector('#add-new-watchlist').style.display = "none";
+      },
+      (errors) => dispatch(receiveWatchlistErrors(errors.responseJSON))
+    )
   );
 };
 
 export const deleteWatchlist = (watchlistID) => (dispatch) => {
-  dispatch(startLoadingWatchlist());
-  return WatchlistUtil.deleteWatchlist(watchlistID).then(
-    () => {
-      dispatch(removeSingleWatchlist(watchlistID));
-      // document.querySelector('#add-new-watchlist').style.display = "none";
-    },
-    (errors) => dispatch(receiveWatchlistErrors(errors.responseJSON))
+  return trackPending(
+    dispatch,
+    `deleteWatchlist:${watchlistID}`,
+    WatchlistUtil.deleteWatchlist(watchlistID).then(
+      () => {
+        dispatch(removeSingleWatchlist(watchlistID));
+        // document.querySelector('#add-new-watchlist').style.display = "none";
+      },
+      (errors) => dispatch(receiveWatchlistErrors(errors.responseJSON))
+    )
   );
 };

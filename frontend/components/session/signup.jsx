@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router";
+import PendingButton from "../other/PendingButton";
 
 class Signup extends React.Component {
   constructor(props) {
@@ -44,6 +45,8 @@ class Signup extends React.Component {
   }
 
   render() {
+    const { pending } = this.props;
+    const busy = !!(pending.signup || pending.demoLogin);
     let errors;
 
     if (this.props.errors && this.props.errors[0].length > 0) {
@@ -53,9 +56,15 @@ class Signup extends React.Component {
       <div className="signup-container">
         <div className="signup-form">
           <section className="demo-user">
-            <button onClick={this.props.demoUser}>
+            <PendingButton
+              type="button"
+              onClick={this.props.demoUser}
+              pending={pending.demoLogin}
+              pendingText="Signing you in…"
+              disabled={busy}
+            >
               Click Here To Demo<i className="fas fa-comment-dollar"></i>
-            </button>
+            </PendingButton>
           </section>
           <form className="session-form" onSubmit={this.handleSubmit}>
             <img className="signup-logo" src={window.logo} />
@@ -105,7 +114,14 @@ class Signup extends React.Component {
             </div>
             <div className="double-column continue">
               <section>
-                <button type="submit">Continue</button>
+                <PendingButton
+                  type="submit"
+                  pending={pending.signup}
+                  pendingText="Signing up…"
+                  disabled={busy}
+                >
+                  Continue
+                </PendingButton>
               </section>
               <section>
                 <p>

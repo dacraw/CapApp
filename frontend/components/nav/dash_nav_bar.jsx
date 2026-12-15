@@ -12,6 +12,7 @@ import {
 import { fetchStocks } from "../../actions/stock_actions.js";
 import StockSearch from "./stock_search.jsx";
 import { usdFormatter } from "../util/moneyUtil.js";
+import Spinner from "../other/Spinner";
 
 const DashNavBar = () => {
   const dispatch = useDispatch();
@@ -30,8 +31,30 @@ const DashNavBar = () => {
   const stocks = useSelector((state) => state.entities.stocks);
   const portfolios = useSelector((state) => state.entities.portfolios);
 
+  const loggingOut = useSelector((state) => !!state.loading.pending.logout);
+
   if (!currentUser || !stocks) return null;
-  if (!cashAvailable) return null;
+
+  // the nav shows right away; only the amounts wait for the portfolio
+  const amountSkeleton = <span className="skeleton skeleton-amount"></span>;
+  const portfolioValue = cashAvailable
+    ? usdFormatter.format(portfolios.portfolioValue)
+    : amountSkeleton;
+
+  const handleLogout = (e) => {
+    // a click on the window closes the dropdown, which would hide the spinner
+    e.stopPropagation();
+    if (!loggingOut) userLogout();
+  };
+  const logoutLabel = loggingOut ? (
+    <span key="pending" className="pending-label">
+      <Spinner /> Logging out…
+    </span>
+  ) : (
+    <span key="idle">
+      <i className="fas fa-sign-out-alt"></i>Logout
+    </span>
+  );
 
   return (
     <>
@@ -88,12 +111,12 @@ const DashNavBar = () => {
                     <div className="double-col">
                       <div>
                         <h4 id="dashboard-nav-pv">
-                          {usdFormatter.format(portfolios.portfolioValue)}
+                          {portfolioValue}
                         </h4>
                         <h5>Portfolio Value</h5>
                       </div>
                       <div>
-                        <h4>{cashAvailable}</h4>
+                        <h4>{cashAvailable || amountSkeleton}</h4>
                         <h5>Cash Available</h5>
                       </div>
                     </div>
@@ -101,9 +124,7 @@ const DashNavBar = () => {
                 </li>
                 <hr />
                 <li>
-                  <a onClick={userLogout}>
-                    <i className="fas fa-sign-out-alt"></i>Logout
-                  </a>
+                  <a onClick={handleLogout}>{logoutLabel}</a>
                 </li>
               </ul>
             </li>
@@ -149,16 +170,14 @@ const DashNavBar = () => {
             <div>
               <span>
                 Portfolio Value:
-                {usdFormatter.format(portfolios.portfolioValue)}
+                {portfolioValue}
               </span>
             </div>
             <div>
-              <span>Cash Available: {cashAvailable}</span>
+              <span>Cash Available: {cashAvailable || amountSkeleton}</span>
             </div>
             <div>
-              <a onClick={userLogout}>
-                <i className="fas fa-sign-out-alt"></i>Logout
-              </a>
+              <a onClick={handleLogout}>{logoutLabel}</a>
             </div>
           </div>
         </div>

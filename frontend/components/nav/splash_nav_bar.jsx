@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router";
 import { logout } from "../../actions/session_actions.js";
+import PendingButton from "../other/PendingButton";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
   faUserCircle,
@@ -20,6 +21,7 @@ const SplashNavBar = (props) => {
   const currentUser = useSelector((state) => state.entities.users[sessionId]);
   const dispatch = useDispatch();
   const logoutDispatch = () => dispatch(logout());
+  const loggingOut = useSelector((state) => !!state.loading.pending.logout);
   const [showMobileNav, setShowMobileNav] = useState(false);
 
   const toggleDropdown = (e) => {
@@ -31,7 +33,15 @@ const SplashNavBar = (props) => {
 
   let logoutButton;
   if (currentUser) {
-    logoutButton = <button onClick={logoutDispatch}>Logout</button>;
+    logoutButton = (
+      <PendingButton
+        onClick={logoutDispatch}
+        pending={loggingOut}
+        pendingText="Logging out…"
+      >
+        Logout
+      </PendingButton>
+    );
   }
 
   return (
@@ -137,7 +147,9 @@ const SplashNavBar = (props) => {
               {currentUser && (
                 <>
                   <FontAwesomeIcon icon={faDoorClosed} />
-                  <p onClick={logoutDispatch}>Logout</p>
+                  <p onClick={loggingOut ? undefined : logoutDispatch}>
+                    {loggingOut ? "Logging out…" : "Logout"}
+                  </p>
                 </>
               )}
             </div>

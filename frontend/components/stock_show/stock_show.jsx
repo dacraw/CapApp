@@ -8,22 +8,34 @@ import { fetchStock } from "../../actions/stock_actions";
 import DashNavBar from "../nav/dash_nav_bar";
 import { fetchPortfolios } from "../../actions/portfolio_actions";
 import StockShowSidebar from "./stock_show_sidebar";
+import GraphSkeleton from "../other/GraphSkeleton";
+import SidebarSkeleton from "../other/SidebarSkeleton";
+import LoadError from "../other/LoadError";
+
+// Stands in for the "About" section
+const AboutSkeleton = () => (
+  <div className="skeleton-group" aria-hidden="true">
+    <div className="skeleton" style={{ width: "20%", height: "1.75em" }}></div>
+    <div className="skeleton"></div>
+    <div className="skeleton"></div>
+    <div className="skeleton" style={{ width: "60%" }}></div>
+  </div>
+);
 
 const StockShow = () => {
   const dispatch = useDispatch();
   const currentUser = useSelector((state) => state.session.id);
-  const session = useSelector((state) => state.session);
   const match = useMatch("/stocks/:symbol");
 
-  const cashAvailable = useSelector(
-    (state) => state.entities.users[session.id].cashAvailable
-  );
   const symbol = match.params.symbol.toUpperCase();
 
   useEffect(() => {
-    dispatch(fetchStock(symbol));
     dispatch(fetchPortfolios(currentUser));
   }, [dispatch]);
+
+  useEffect(() => {
+    dispatch(fetchStock(symbol));
+  }, [symbol]);
 
   const stocks = useSelector((state) => state.entities.stocks);
   const stock = stocks[symbol];
@@ -32,14 +44,49 @@ const StockShow = () => {
     return state.entities.portfolios;
   });
 
-  useEffect(() => {
-    if (!!stock && !stock.about) {
-      dispatch(fetchStock(symbol));
-    }
-  }, [symbol]);
+  const failed = useSelector((state) => state.loading.failedStock === symbol);
 
-  if (!Object.keys(stocks).length) return null;
-  if (!stock || !stock.about) return null;
+  // stocks from the search list only have a symbol and company until they're fetched
+  const loaded = !!stock && !!stock.about;
+
+  const renderStock = () => {
+    if (loaded) {
+      return (
+        <>
+          <div className="functional-component-container-top">
+            <GraphComponent stock={stock} />
+            <aside className="stock-sidebar-container">
+              <StockShowSidebar />
+            </aside>
+          </div>
+
+          <main className="stock-show-container">
+            <AboutComponent about={stock.about} />
+            <NewsComponent news={stock.news} />
+          </main>
+        </>
+      );
+    }
+    if (failed) {
+      return (
+        <LoadError
+          message={`We couldn't load ${symbol}.`}
+          onRetry={() => dispatch(fetchStock(symbol))}
+        />
+      );
+    }
+    return (
+      <>
+        <div className="functional-component-container-top">
+          <GraphSkeleton label={`Loading ${symbol}`} />
+          <aside className="stock-sidebar-container">
+            <SidebarSkeleton />
+          </aside>
+        </div>
+        <AboutSkeleton />
+      </>
+    );
+  };
 
   return (
     <>
@@ -52,19 +99,7 @@ const StockShow = () => {
         />
       </header>
       <main className="functional-component-container">
-        <section className="main">
-          <div className="functional-component-container-top">
-            <GraphComponent stock={stock} />
-            <aside className="stock-sidebar-container">
-              <StockShowSidebar />
-            </aside>
-          </div>
-
-          <main className="stock-show-container">
-            <AboutComponent about={stock.about} />
-            <NewsComponent news={stock.news} />
-          </main>
-        </section>
+        <section className="main">{renderStock()}</section>
       </main>
     </>
   );

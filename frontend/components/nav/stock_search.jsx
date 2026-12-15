@@ -2,11 +2,16 @@ import React from "react";
 import { Link, useLocation, useParams } from "react-router";
 import { enterSearchList, filterResults } from "../util/dashNavBarUtil";
 import { useEffect, useState } from "react";
+import { useSelector } from "react-redux";
 
 export default function StockSearch({ stocks }) {
   const [searchValue, setSearchValue] = useState("");
   const location = useLocation();
   const params = useParams();
+  // the list is refetched on every page; only block searching the first time
+  const loadingStocks = useSelector(
+    ({ loading }) => !!loading.stocksLoader && !loading.stocksLoaded
+  );
   useEffect(() => {
     setSearchValue("");
     $("#stock-list ul:first-child").fadeOut(100);
@@ -22,7 +27,8 @@ export default function StockSearch({ stocks }) {
         onKeyUp={enterSearchList}
         value={searchValue}
         className="search"
-        placeholder="Enter stock symbol"
+        placeholder={loadingStocks ? "Loading stocks…" : "Enter stock symbol"}
+        disabled={loadingStocks}
         type="text"
         autoComplete="off"
         name="stock-search"
