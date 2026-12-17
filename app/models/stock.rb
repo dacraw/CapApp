@@ -6,6 +6,9 @@ class Stock < ApplicationRecord
     has_many :company_news
 
     CHART_DAYS = 30
+    # Enough for the main graph's longest range (1Y); the graph slices out the shorter ones.
+    # Needs a year of daily_prices: backfill once with bin/rails 'prices:refresh[370]'.
+    RANGE_CHART_DAYS = 366
 
     # One point per trading day for the CHART_DAYS days ending on the latest
     # trading day (no weekends or holidays, like other trading sites).

@@ -49,7 +49,8 @@ class User < ApplicationRecord
         self.session_token
     end
 
-    PORTFOLIO_CHART_DAYS = 30
+    # A year, so the graph can show its 1W, 1M, 3M and 1Y ranges from one response
+    PORTFOLIO_CHART_DAYS = Stock::RANGE_CHART_DAYS
     # Trades and daily closes are both bucketed by US market date
     MARKET_TIME_ZONE = "America/New_York"
 

@@ -28,6 +28,27 @@ export const formatDate = (label) =>
     day: "numeric",
   });
 
+// The ranges the graph can show, each a number of calendar days back from the
+// latest point. The API sends a year of daily points; the graph slices out the rest.
+export const RANGES = [
+  { label: "1W", days: 7 },
+  { label: "1M", days: 30 },
+  { label: "3M", days: 91 },
+  { label: "1Y", days: 365 },
+];
+const DEFAULT_RANGE = "1M";
+
+// Index of the first point within `days` days of the chart's last point
+export const rangeStart = (chart, days) => {
+  if (!chart.length) return 0;
+  // UTC, so the date math doesn't shift a day in time zones ahead of UTC
+  const last = new Date(`${chart[chart.length - 1].label}T00:00:00Z`);
+  last.setUTCDate(last.getUTCDate() - days);
+  const cutoff = last.toISOString().slice(0, 10);
+  const index = chart.findIndex((point) => point.label >= cutoff);
+  return index === -1 ? 0 : index;
+};
+
 const GraphComponent = (props) => {
   const [price, setPrice] = useState(props.stock.price);
   const [dollarChange, setDollarChange] = useState(props.stock.dollarChange);
@@ -35,6 +56,7 @@ const GraphComponent = (props) => {
     props.stock.percentageChange
   );
   const [timeframe, setTimeframe] = useState("Today");
+  const [range, setRange] = useState(DEFAULT_RANGE);
 
   useEffect(() => {
     setPrice(props.stock.price);
@@ -47,10 +69,18 @@ const GraphComponent = (props) => {
     props.stock.percentageChange,
   ]);
 
-  // Hovering a point shows that day's value and its change from the day before
+  const chart = props.stock.chart || [];
+  const start = rangeStart(
+    chart,
+    RANGES.find((option) => option.label === range).days
+  );
+
+  // Hovering a point shows that day's value and its change from the day before.
+  // The index is into the shown range, so offset it into the full chart: the
+  // first shown day's change still uses the day before it.
   const handleEnter = (e) => {
-    const index = e.activeTooltipIndex;
-    const chart = props.stock.chart;
+    if (e.activeTooltipIndex == null) return null;
+    const index = Number(e.activeTooltipIndex) + start;
     if (index == null || !chart[index]) return null;
     const change = dayChange(chart, index);
     setPrice(parseFloat(chart[index].vw));
@@ -76,7 +106,8 @@ const GraphComponent = (props) => {
 
   if (!stock || !stock.chart) return null;
 
-  const data = stock.chart;
+  const data = stock.chart.slice(start);
+  if (!data.length) return null;
 
   function CustomTooltip({ label, active }) {
     if (active) {
@@ -142,8 +173,19 @@ const GraphComponent = (props) => {
           />
         </LineChart>
       </ResponsiveContainer>
-      <ul className={`time-frame`}>
-        <li className={`selected ${dollarChangeDirection}`}>1M</li>
+      <ul className="time-frame">
+        {RANGES.map((option) => (
+          <li key={option.label}>
+            <button
+              type="button"
+              className={`${option.label === range ? "selected" : ""} ${dollarChangeDirection}`}
+              aria-pressed={option.label === range}
+              onClick={() => setRange(option.label)}
+            >
+              {option.label}
+            </button>
+          </li>
+        ))}
       </ul>
     </section>
   );
