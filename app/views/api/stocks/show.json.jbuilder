@@ -5,7 +5,7 @@ require 'json'
 json.set! @stock.symbol do
     json.symbol @stock.symbol
 
-    json.chart @stock.daily_chart
+    json.chart @stock.daily_chart(days: Stock::RANGE_CHART_DAYS)
 
     current_price = @prices[:price]
     previous_price = @prices[:previous_price]
