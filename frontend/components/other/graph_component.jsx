@@ -66,28 +66,11 @@ const GraphComponent = (props) => {
     setTimeframe("Today");
   };
 
-  const formatMoney = (number, decPlaces, decSep, thouSep) => {
-    (decPlaces = isNaN((decPlaces = Math.abs(decPlaces))) ? 2 : decPlaces),
-      (decSep = typeof decSep === "undefined" ? "." : decSep);
-    thouSep = typeof thouSep === "undefined" ? "," : thouSep;
-    var sign = number < 0 ? "-" : "";
-    var i = String(
-      parseInt((number = Math.abs(Number(number) || 0).toFixed(decPlaces)))
-    );
-    var j = (j = i.length) > 3 ? j % 3 : 0;
-
-    return (
-      sign +
-      (j ? i.substr(0, j) + thouSep : "") +
-      i.substr(j).replace(/(\decSep{3})(?=\decSep)/g, "$1" + thouSep) +
-      (decPlaces
-        ? decSep +
-          Math.abs(number - i)
-            .toFixed(decPlaces)
-            .slice(2)
-        : "")
-    );
-  };
+  const formatMoney = (number) =>
+    (Number(number) || 0).toLocaleString("en-US", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
 
   const { stock } = props;
 
@@ -108,17 +91,19 @@ const GraphComponent = (props) => {
   }
 
   const strokeColor = stock.dollarChange >= 0 ? "rgb(16, 197, 40)" : "#ff4f0b";
+  // Follows the change being shown (today's, or the hovered day's)
+  const changeColor = Number(dollarChange) >= 0 ? "rgb(16, 197, 40)" : "#ff4f0b";
   const dollarChangeDirection =
     stock.dollarChange >= 0 ? "" : "negative-change";
   return (
     <section className="stock-graph">
       <h2 className="company-name">{stock.company ? stock.company : ""}</h2>
-      <h2 className="current-price">${formatMoney(price, 2, ".", ",")}</h2>
+      <h2 className="current-price">${formatMoney(price)}</h2>
       <h2 className="percentage-change">
-        <span className="dollar">
-          ${formatMoney(dollarChange, 2, ".", ",")}
+        <span className="dollar" style={{ color: changeColor }}>
+          {Number(dollarChange) < 0 ? "-" : ""}${formatMoney(Math.abs(Number(dollarChange) || 0))}
         </span>
-        <span className="percentage">
+        <span className="percentage" style={{ color: changeColor }}>
           ({isFinite(percentageChange) ? percentageChange : "0.00"}%)
         </span>
         <span className="timeframe">{timeframe}</span>
